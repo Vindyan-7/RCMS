@@ -19,6 +19,7 @@ import {
   FileSpreadsheet,
   Gift,
   Trophy,
+  Flame,
   LucideIcon,
 } from "lucide-react";
 
@@ -42,6 +43,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { name: "Inventory", href: "/dashboard/inventory", icon: Box },
   { name: "Communication", href: "/dashboard/communication", icon: Bell },
   { name: "Club Events", href: "/dashboard/events", icon: Trophy },
+  { name: "ROBOX 2026", href: "/dashboard/robox", icon: Flame, badge: "Event" },
   { name: "Team Studio", href: "/dashboard/team-studio", icon: Sparkles },
   { name: "Freshers Campaign", href: "/dashboard/freshers", icon: Gift },
   { name: "Reports Center", href: "/dashboard/reports", icon: FileSpreadsheet },

@@ -15,6 +15,7 @@ import {
   UserCheck,
   Shield,
   ArrowRight,
+  Flame,
 } from "lucide-react";
 
 export function PublicHeader() {
@@ -23,6 +24,7 @@ export function PublicHeader() {
 
   const navLinks = [
     { name: "Home", href: "/", icon: Home },
+    { name: "ROBOX", href: "/robox", icon: Flame, badge: "New" },
     { name: "Club Events", href: "/events", icon: Calendar },
     { name: "Freshers", href: "/freshers", icon: Sparkles },
     { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
@@ -73,14 +75,21 @@ export function PublicHeader() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`flex items-center space-x-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                className={`flex items-center space-x-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all relative ${
                   isActive
                     ? "bg-slate-900 text-white shadow-xs"
+                    : link.name === "ROBOX"
+                    ? "text-amber-600 hover:bg-amber-50 hover:text-amber-700 font-bold"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className={`h-4 w-4 ${link.name === "ROBOX" && !isActive ? "text-amber-500" : ""}`} />
                 <span>{link.name}</span>
+                {link.badge && (
+                  <span className="ml-1 rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black uppercase">
+                    {link.badge}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -130,8 +139,13 @@ export function PublicHeader() {
                     }`}
                   >
                     <div className="flex items-center space-x-3">
-                      <Icon className={`h-5 w-5 ${isActive ? "text-white" : "text-slate-500"}`} />
-                      <span>{link.name}</span>
+                      <Icon className={`h-5 w-5 ${isActive ? "text-white" : link.name === "ROBOX" ? "text-amber-500" : "text-slate-500"}`} />
+                      <span className={link.name === "ROBOX" && !isActive ? "text-amber-600 font-bold" : ""}>{link.name}</span>
+                      {link.badge && (
+                        <span className="rounded-full bg-amber-400 text-slate-950 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider">
+                          {link.badge}
+                        </span>
+                      )}
                     </div>
                     {isActive ? (
                       <span className="h-2 w-2 rounded-full bg-blue-400" />

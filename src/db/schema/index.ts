@@ -68,3 +68,7 @@ export * from "./member_collaborations";
 // Freshers Campaign Schemas
 export * from "./freshers_campaigns";
 export * from "./freshers_campaign_entries";
+
+// ROBOX 2026 Event Schemas
+export * from "./robox_registrations";
+

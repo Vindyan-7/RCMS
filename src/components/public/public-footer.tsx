@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bot, Shield, UserCheck, Sparkles, Calendar, Trophy, Info, Home } from "lucide-react";
+import { Bot, Shield, UserCheck, Sparkles, Calendar, Trophy, Info, Home, Flame } from "lucide-react";
 
 export function PublicFooter() {
   return (
@@ -34,6 +34,15 @@ export function PublicFooter() {
                 >
                   <Home className="h-4 w-4 text-slate-400 shrink-0" />
                   <span>Home Overview</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/robox"
+                  className="flex items-center space-x-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg px-2 -mx-2 transition-colors min-h-[44px]"
+                >
+                  <Flame className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span className="font-semibold text-slate-800">ROBOX 2026 Event</span>
                 </Link>
               </li>
               <li>
@@ -103,7 +112,17 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-8 border-t border-slate-100 pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2 text-center sm:text-left">
+        {/* Compliance & Event Terms for Payment Gateway Verification */}
+        <div className="mt-8 border-t border-slate-100 pt-4 text-[11px] text-slate-500 space-y-1">
+          <p>
+            <strong className="text-slate-700">ROBOX 2026 Terms & Cancellation Policy:</strong> Event registration fees (₹300 for 2 events / ₹400 for 3 events) are non-refundable once the official competitor pass is issued, except in the event of unforeseen cancellation by the organizers.
+          </p>
+          <p>
+            <strong className="text-slate-700">Organizer & Support:</strong> SVCE Robotics Club, Sri Venkateswara College of Engineering (Autonomous), Tirupati. Lead Organizer: Sree Vindyan. For queries: <span className="text-slate-700 font-medium">robotics@svce.ac.in</span>
+          </p>
+        </div>
+
+        <div className="mt-4 border-t border-slate-100 pt-4 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2 text-center sm:text-left">
           <p>© {new Date().getFullYear()} Sree Vindyan — Robotics Club. All rights reserved.</p>
           <p className="flex items-center space-x-1">
             <span>Built with precision for Robotics Club Members</span>
