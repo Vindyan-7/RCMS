@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { FloatingRoboxBadge } from "@/components/public/floating-robox-badge";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -51,6 +52,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="font-sans bg-background text-foreground min-h-screen">
         {children}
+        <FloatingRoboxBadge />
       </body>
     </html>
   );
