@@ -3,9 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame, ArrowRight } from "lucide-react";
+import { COMPLIANCE_MODE } from "@/config/compliance";
 
 export function FloatingRoboxBadge() {
   const pathname = usePathname();
+
+  // If in Compliance Verification Mode, hide the floating ROBOX badge everywhere!
+  if (COMPLIANCE_MODE) {
+    return null;
+  }
 
   // Only show on public discovery pages.
   // Explicitly hide on ROBOX pages, Admin/Dashboard portals, Volunteer portal, and Login.

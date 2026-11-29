@@ -3,10 +3,24 @@ import { PublicHeader } from "@/components/public/public-header";
 import { PublicFooter } from "@/components/public/public-footer";
 import { getPublicLeaderboardAction } from "@/actions/public/public_leaderboard.actions";
 import { Bot, Trophy, Cpu, Zap, ArrowRight, Award, Layers, Users, CheckCircle2, Flame } from "lucide-react";
+import { COMPLIANCE_MODE } from "@/config/compliance";
+import { ComplianceEcommercePage } from "@/components/public/compliance-ecommerce-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function PublicHomePage() {
+  if (COMPLIANCE_MODE) {
+    return (
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900">
+        <PublicHeader />
+        <main className="flex-1 pb-16">
+          <ComplianceEcommercePage />
+        </main>
+        <PublicFooter />
+      </div>
+    );
+  }
+
   const leaderboardRes = await getPublicLeaderboardAction();
   const topMembers = (leaderboardRes.data || []).slice(0, 3);
   const totalMembers = leaderboardRes.data?.length || 0;

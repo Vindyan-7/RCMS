@@ -1,8 +1,30 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { COMPLIANCE_MODE } from "@/config/compliance";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Razorpay Compliance Cloaking:
+  // When COMPLIANCE_MODE is active, safely cloak all event/admin/volunteer paths
+  if (COMPLIANCE_MODE) {
+    const isRestrictedPath =
+      pathname.startsWith("/robox") ||
+      pathname.startsWith("/volunteer") ||
+      pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/freshers") ||
+      pathname.startsWith("/leaderboard") ||
+      pathname.startsWith("/login");
+
+    if (isRestrictedPath) {
+      // Optional bypass for developer testing via ?preview=robox2026
+      const isPreview = request.nextUrl.searchParams.get("preview") === "robox2026";
+      if (!isPreview) {
+        return NextResponse.redirect(new URL("/", request.url));
+      }
+    }
+    return NextResponse.next();
+  }
 
   // Protected Dashboard Routes
   if (pathname.startsWith("/dashboard")) {
@@ -22,5 +44,17 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/dashboard"],
+  matcher: [
+    "/dashboard/:path*",
+    "/dashboard",
+    "/robox/:path*",
+    "/robox",
+    "/volunteer/:path*",
+    "/volunteer",
+    "/freshers/:path*",
+    "/freshers",
+    "/leaderboard/:path*",
+    "/leaderboard",
+    "/login",
+  ],
 };

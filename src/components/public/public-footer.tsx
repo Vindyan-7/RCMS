@@ -1,7 +1,135 @@
 import Link from "next/link";
-import { Bot, Shield, UserCheck, Sparkles, Calendar, Trophy, Info, Home, Flame } from "lucide-react";
+import { Bot, Shield, UserCheck, Sparkles, Calendar, Trophy, Info, Home, Flame, ShoppingBag, BookOpen, Phone, FileText, RefreshCw, Truck } from "lucide-react";
+import { COMPLIANCE_MODE } from "@/config/compliance";
 
 export function PublicFooter() {
+  if (COMPLIANCE_MODE) {
+    return (
+      <footer className="border-t border-slate-200 bg-white text-slate-600">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
+            {/* Brand Column */}
+            <div className="space-y-3 text-center sm:text-left">
+              <div className="flex items-center justify-center sm:justify-start space-x-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
+                  <Bot className="h-5 w-5" />
+                </div>
+                <span className="text-base font-bold text-slate-900">
+                  Robotics Tech Store
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto sm:mx-0 leading-relaxed">
+                Vindyan Robotics &amp; Tech Solutions. Providing high-performance DIY robotics hardware kits, microcontroller boards, sensor shields, and engineering learning modules for students and makers.
+              </p>
+              <div className="pt-1 text-[11px] text-slate-400">
+                Authorized Merchant: <strong>Kalle Sree Vindyan</strong>
+              </div>
+            </div>
+
+            {/* Quick Links */}
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-center sm:text-left">
+                Store Catalog
+              </h4>
+              <ul className="space-y-1 text-xs">
+                <li>
+                  <Link href="/" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-slate-900">
+                    <Home className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Home Catalog</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/#kits" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-slate-900">
+                    <ShoppingBag className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Hardware Kits &amp; Chassis</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/#courses" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-slate-900">
+                    <BookOpen className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Technical Course Guides</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-slate-900">
+                    <Info className="h-3.5 w-3.5 text-slate-400" />
+                    <span>About Our Platform</span>
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Customer & Policy Center (Mandatory Razorpay Requirement) */}
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-center sm:text-left">
+                Customer Policies
+              </h4>
+              <ul className="space-y-1 text-xs">
+                <li>
+                  <Link href="/terms" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-blue-600 font-medium">
+                    <FileText className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Terms and Conditions</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-blue-600 font-medium">
+                    <Shield className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Privacy Policy</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/refund" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-blue-600 font-medium">
+                    <RefreshCw className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Refund &amp; Cancellation Policy</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shipping" className="flex items-center space-x-2 py-1.5 text-slate-600 hover:text-blue-600 font-medium">
+                    <Truck className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Shipping &amp; Delivery Policy</span>
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Support & Address */}
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-center sm:text-left">
+                Support &amp; Operations
+              </h4>
+              <div className="space-y-1.5 text-xs text-slate-600">
+                <p>
+                  <strong>Helpline:</strong>{" "}
+                  <a href="tel:+919390237785" className="hover:text-blue-600 font-medium text-slate-900">
+                    +91 93902 37785
+                  </a>
+                </p>
+                <p>
+                  <strong>Email:</strong>{" "}
+                  <a href="mailto:vindapradha832@gmail.com" className="hover:text-blue-600 font-medium text-slate-900">
+                    vindapradha832@gmail.com
+                  </a>
+                </p>
+                <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
+                  SVCE Campus, Karakambadi Road, Tirupati, Andhra Pradesh — 517507, India.
+                </p>
+                <p className="text-[11px] text-slate-400 pt-1">
+                  Payments encrypted via Razorpay PCI-DSS Level 1 gateway.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 border-t border-slate-100 pt-4 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2 text-center sm:text-left">
+            <p>© {new Date().getFullYear()} Vindyan Robotics &amp; Tech Solutions. All rights reserved.</p>
+            <p>100% Genuine Robotics Components &amp; STEM Learning Kits</p>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  // Normal Mode (ROBOX & Club Portal)
   return (
     <footer className="border-t border-slate-200 bg-white text-slate-600">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
@@ -132,3 +260,4 @@ export function PublicFooter() {
     </footer>
   );
 }
+

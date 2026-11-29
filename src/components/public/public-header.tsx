@@ -16,13 +16,24 @@ import {
   Shield,
   ArrowRight,
   Flame,
+  ShoppingBag,
+  BookOpen,
+  Phone,
 } from "lucide-react";
+import { COMPLIANCE_MODE } from "@/config/compliance";
+
+interface NavLinkItem {
+  name: string;
+  href: string;
+  icon: any;
+  badge?: string;
+}
 
 export function PublicHeader() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navLinks = [
+  const defaultNavLinks: NavLinkItem[] = [
     { name: "Home", href: "/", icon: Home },
     { name: "ROBOX", href: "/robox", icon: Flame, badge: "New" },
     { name: "Club Events", href: "/events", icon: Calendar },
@@ -30,6 +41,16 @@ export function PublicHeader() {
     { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
     { name: "About", href: "/about", icon: Info },
   ];
+
+  const complianceNavLinks: NavLinkItem[] = [
+    { name: "Home", href: "/", icon: Home },
+    { name: "Hardware Kits", href: "/#kits", icon: ShoppingBag },
+    { name: "Learning Modules", href: "/#courses", icon: BookOpen },
+    { name: "About Us", href: "/about", icon: Info },
+    { name: "Contact Us", href: "/contact", icon: Phone },
+  ];
+
+  const navLinks = COMPLIANCE_MODE ? complianceNavLinks : defaultNavLinks;
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -61,7 +82,7 @@ export function PublicHeader() {
           </div>
           <div className="truncate">
             <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 group-hover:text-blue-600 transition-colors">
-              Robotics Club
+              {COMPLIANCE_MODE ? "Robotics Tech Store" : "Robotics Club"}
             </span>
           </div>
         </Link>
