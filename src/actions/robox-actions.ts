@@ -303,7 +303,32 @@ export async function verifyRoboxPayment(
 }
 
 /**
- * Fetches confirmed registration details by Team Code
+ * Records payment failure state in database when transaction fails or is declined
+ */
+export async function recordRoboxPaymentFailure(teamCode: string, reason?: string) {
+  try {
+    if (!teamCode) return { success: false };
+    const { error } = await supabase
+      .from("robox_registrations")
+      .update({
+        payment_status: "FAILED",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("team_code", teamCode);
+
+    if (error) {
+      console.warn("[ROBOX] Could not mark failure status:", error.message);
+    }
+    return { success: true };
+  } catch (err: any) {
+    console.error("[ROBOX] Error recording failure:", err);
+    return { success: false };
+  }
+}
+
+/**
+ * Fetches confirmed registration details by Team Code.
+ * FAILSAFE: Only returns records that have payment_status === 'PAID'.
  */
 export async function getRoboxRegistrationByCode(teamCode: string) {
   try {
@@ -311,6 +336,7 @@ export async function getRoboxRegistrationByCode(teamCode: string) {
       .from("robox_registrations")
       .select("*")
       .eq("team_code", teamCode)
+      .eq("payment_status", "PAID")
       .single();
 
     if (error || !data) return null;

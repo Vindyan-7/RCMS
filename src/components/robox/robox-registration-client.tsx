@@ -22,8 +22,10 @@ import {
   HelpCircle,
   Copy,
   Check,
+  XCircle,
+  RotateCcw,
 } from "lucide-react";
-import { createRoboxOrder, verifyRoboxPayment } from "@/actions/robox-actions";
+import { createRoboxOrder, verifyRoboxPayment, recordRoboxPaymentFailure } from "@/actions/robox-actions";
 
 declare global {
   interface Window {
@@ -32,8 +34,8 @@ declare global {
 }
 
 export function RoboxRegistrationClient() {
-  // Step State: 1 = Team Info, 2 = Event Selection, 3 = Review & Checkout, 4 = Confirmed Ticket
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  // Step State: 1 = Team Info, 2 = Event Selection, 3 = Review & Checkout, 4 = Confirmed Ticket, 5 = Payment Failed
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
   // Form Fields
   const [teamName, setTeamName] = useState("");
@@ -58,8 +60,11 @@ export function RoboxRegistrationClient() {
   // Submission & Payment State
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [paymentFailureReason, setPaymentFailureReason] = useState<string | null>(null);
+  const [pendingTeamCode, setPendingTeamCode] = useState<string | null>(null);
+  const [isPaymentConfirmed, setIsPaymentConfirmed] = useState(false);
 
-  // Confirmed Data
+  // Confirmed Data (Only populated upon verified payment)
   const [confirmedData, setConfirmedData] = useState<{
     teamCode: string;
     teamName: string;
@@ -193,10 +198,33 @@ export function RoboxRegistrationClient() {
     ctx.closePath();
   };
 
+  // Complete Reset of Form & State (Start Over from Scratch)
+  const handleResetAll = () => {
+    setTeamName("");
+    setPrimaryPhone("");
+    setPrimaryEmail("");
+    setMember1Name("");
+    setMember1Roll("");
+    setMember2Name("");
+    setMember2Roll("");
+    setMember3Name("");
+    setMember3Roll("");
+    setDay2Events(["robo_maze"]);
+    setShowUpsellModal(false);
+    setIsSubmitting(false);
+    setErrorMessage(null);
+    setPaymentFailureReason(null);
+    setPendingTeamCode(null);
+    setConfirmedData(null);
+    setIsPaymentConfirmed(false);
+    setStep(1);
+  };
+
   // Initiate Payment & Razorpay Checkout
   const handlePayNow = async () => {
     setIsSubmitting(true);
     setErrorMessage(null);
+    setPaymentFailureReason(null);
 
     try {
       // Ensure Razorpay script is loaded before creating order
@@ -222,6 +250,7 @@ export function RoboxRegistrationClient() {
       }
 
       const currentTeamCode = orderRes.teamCode;
+      setPendingTeamCode(currentTeamCode);
 
       if (!isScriptLoaded || !(window as any).Razorpay) {
         setErrorMessage("Failed to load Razorpay payment SDK. Please disable ad-blockers, check your internet connection, and retry.");
@@ -234,6 +263,8 @@ export function RoboxRegistrationClient() {
       if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
         key = key.slice(1, -1).trim();
       }
+
+      let paymentVerified = false;
 
       const options = {
         key,
@@ -260,6 +291,8 @@ export function RoboxRegistrationClient() {
           });
 
           if (verifyRes.success) {
+            paymentVerified = true;
+            setIsPaymentConfirmed(true);
             setConfirmedData({
               teamCode: currentTeamCode,
               teamName,
@@ -275,21 +308,46 @@ export function RoboxRegistrationClient() {
             });
             setStep(4);
           } else {
-            setErrorMessage(verifyRes.error || "Payment verification failed.");
+            paymentVerified = false;
+            setIsPaymentConfirmed(false);
+            setConfirmedData(null);
+            setPaymentFailureReason(verifyRes.error || "Payment signature verification failed. Please contact club support.");
+            setStep(5);
           }
           setIsSubmitting(false);
         },
         modal: {
           ondismiss: function () {
             setIsSubmitting(false);
+            // If the user closed or backed out before payment verification completed
+            if (!paymentVerified) {
+              setStep((currentStep) => {
+                if (currentStep !== 4) {
+                  setPaymentFailureReason((prev) => prev || "Payment checkout window was closed before completing payment.");
+                  return 5;
+                }
+                return currentStep;
+              });
+            }
           },
         },
       };
 
       const rzp = new (window as any).Razorpay(options);
-      rzp.on("payment.failed", function (failResponse: any) {
-        setErrorMessage(failResponse.error?.description || "Payment failed. Please try again.");
+      rzp.on("payment.failed", async function (failResponse: any) {
+        const failureDesc =
+          failResponse.error?.description ||
+          failResponse.error?.reason ||
+          "Payment was declined by the bank or payment method.";
+        paymentVerified = false;
+        setIsPaymentConfirmed(false);
+        setConfirmedData(null);
+        setPaymentFailureReason(failureDesc);
         setIsSubmitting(false);
+        setStep(5);
+        if (currentTeamCode) {
+          await recordRoboxPaymentFailure(currentTeamCode, failureDesc).catch(() => {});
+        }
       });
       rzp.open();
     } catch (err: any) {
@@ -468,8 +526,8 @@ export function RoboxRegistrationClient() {
       <div className="h-2 bg-gradient-to-r from-amber-400 via-blue-600 to-indigo-600" />
 
       <div className="p-6 sm:p-8 md:p-10">
-        {/* Progress Tracker (when not on pass) */}
-        {step !== 4 && (
+        {/* Progress Tracker (when on steps 1, 2, 3) */}
+        {(step === 1 || step === 2 || step === 3) && (
           <div className="mb-8">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
               <span className={step >= 1 ? "text-blue-600 font-bold" : ""}>1. Team Details</span>
@@ -919,8 +977,9 @@ export function RoboxRegistrationClient() {
 
         {/* =========================================================================
             STEP 4: CONFIRMED COMPETITOR PASS & DOWNLOAD / SHARE
+            FAILSAFE: Renders ONLY when payment is explicitly confirmed
            ========================================================================= */}
-        {step === 4 && confirmedData && (
+        {step === 4 && isPaymentConfirmed && confirmedData && (
           <div className="space-y-6 animate-in fade-in duration-300">
             <div className="text-center space-y-2">
               <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
@@ -1033,6 +1092,82 @@ export function RoboxRegistrationClient() {
               >
                 <Share2 className="h-4 w-4" />
                 <span>Share Pass on WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            STEP 5: SWEET PAYMENT FAILED / INCOMPLETE SCREEN
+           ========================================================================= */}
+        {step === 5 && (
+          <div className="space-y-6 animate-in fade-in duration-300">
+            <div className="text-center space-y-3">
+              <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 shadow-xs">
+                <XCircle className="h-9 w-9" />
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                Payment Incomplete or Failed
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                Your transaction could not be completed, or the checkout was exited before confirmation. No registration pass has been generated.
+              </p>
+            </div>
+
+            {/* Error Detail Card */}
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-5 sm:p-6 space-y-4">
+              <div className="flex items-start space-x-3 text-xs sm:text-sm text-rose-800">
+                <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-rose-900">Failure Reason:</div>
+                  <div className="font-medium text-rose-700">
+                    {paymentFailureReason || "The payment transaction was cancelled, declined, or exited."}
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-rose-200/60 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700">
+                {pendingTeamCode && (
+                  <div>
+                    <span className="text-slate-500 font-medium">Attempted Team ID:</span>
+                    <div className="font-bold font-mono text-slate-900">{pendingTeamCode}</div>
+                  </div>
+                )}
+                <div>
+                  <span className="text-slate-500 font-medium">Registration Fee:</span>
+                  <div className="font-bold text-slate-900">
+                    ₹{totalAmount}.00 ({isBothDay2 ? "All 3 Arenas" : "2 Arenas"})
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-slate-500 border-t border-rose-200/60 pt-2">
+                🔒 <strong>Payment Protection:</strong> If any amount was debited by your bank or UPI app, Razorpay and your bank will automatically refund it within 2–5 business days.
+              </div>
+            </div>
+
+            {/* Actions: Try Again vs Start Over */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage(null);
+                  setPaymentFailureReason(null);
+                  setStep(3); // Go back to Review & Pay to retry immediately with same team details
+                }}
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl bg-slate-900 hover:bg-slate-800 px-7 py-3.5 text-sm font-bold text-white transition-all shadow-md hover:shadow-lg min-h-[48px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Try Payment Again (₹{totalAmount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-6 py-3.5 text-sm font-bold text-slate-700 transition-colors min-h-[48px]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Start Over from Scratch</span>
               </button>
             </div>
           </div>
