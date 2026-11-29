@@ -215,7 +215,7 @@ export function RoboxRegistrationClient() {
         day2Events,
       });
 
-      if (!orderRes.success || !orderRes.teamCode) {
+      if (!orderRes.success || !orderRes.teamCode || !orderRes.orderId) {
         setErrorMessage(orderRes.error || "Failed to initialize registration order.");
         setIsSubmitting(false);
         return;
@@ -223,80 +223,40 @@ export function RoboxRegistrationClient() {
 
       const currentTeamCode = orderRes.teamCode;
 
-      // Handle Razorpay checkout when real order ID is returned
-      if (orderRes.orderId && !orderRes.orderId.startsWith("order_mock_")) {
-        if (!isScriptLoaded || !(window as any).Razorpay) {
-          setErrorMessage("Failed to load Razorpay payment SDK. Please disable ad-blockers and retry.");
-          setIsSubmitting(false);
-          return;
-        }
+      if (!isScriptLoaded || !(window as any).Razorpay) {
+        setErrorMessage("Failed to load Razorpay payment SDK. Please disable ad-blockers, check your internet connection, and retry.");
+        setIsSubmitting(false);
+        return;
+      }
 
-        const options = {
-          key: orderRes.keyId,
-          amount: orderRes.amountInPaise,
-          currency: "INR",
-          name: "Robotics Club SVCE",
-          description: `ROBOX 2026 Registration (${currentTeamCode})`,
-          order_id: orderRes.orderId,
-          prefill: {
-            name: member1Name,
-            email: primaryEmail,
-            contact: primaryPhone.startsWith("+") ? primaryPhone : `+91${primaryPhone.replace(/\D/g, "")}`,
-          },
-          theme: {
-            color: "#0f172a",
-          },
-          handler: async function (response: any) {
-            setIsSubmitting(true);
-            const verifyRes = await verifyRoboxPayment({
-              teamCode: currentTeamCode,
-              razorpayOrderId: response.razorpay_order_id || orderRes.orderId!,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
+      // Sanitize keyId if it has wrapping quotes
+      let key = (orderRes.keyId || "").trim();
+      if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+        key = key.slice(1, -1).trim();
+      }
 
-            if (verifyRes.success) {
-              setConfirmedData({
-                teamCode: currentTeamCode,
-                teamName,
-                totalAmount,
-                day2Events,
-                member1Name,
-                member1Roll,
-                member2Name,
-                member2Roll,
-                member3Name,
-                member3Roll,
-                paymentId: response.razorpay_payment_id,
-              });
-              setStep(4);
-            } else {
-              setErrorMessage(verifyRes.error || "Payment verification failed.");
-            }
-            setIsSubmitting(false);
-          },
-          modal: {
-            ondismiss: function () {
-              setIsSubmitting(false);
-            },
-          },
-        };
-
-        const rzp = new (window as any).Razorpay(options);
-        rzp.on("payment.failed", function (failResponse: any) {
-          setErrorMessage(failResponse.error?.description || "Payment failed. Please try again.");
-          setIsSubmitting(false);
-        });
-        rzp.open();
-      } else {
-        // Fallback simulation ONLY when Razorpay keys are not provided in environment
-        setTimeout(async () => {
-          const mockPaymentId = `pay_mock_${Date.now()}`;
+      const options = {
+        key,
+        amount: orderRes.amountInPaise,
+        currency: "INR",
+        name: "Robotics Club SVCE",
+        description: `ROBOX 2026 Registration (${currentTeamCode})`,
+        order_id: orderRes.orderId,
+        prefill: {
+          name: member1Name,
+          email: primaryEmail,
+          contact: primaryPhone.startsWith("+") ? primaryPhone : `+91${primaryPhone.replace(/\D/g, "")}`,
+        },
+        theme: {
+          color: "#0f172a",
+        },
+        handler: async function (response: any) {
+          setIsSubmitting(true);
           const verifyRes = await verifyRoboxPayment({
             teamCode: currentTeamCode,
-            razorpayOrderId: orderRes.orderId || "order_mock",
-            razorpayPaymentId: mockPaymentId,
-            razorpaySignature: "mock_signature_verified",
+            razorpayOrderId: response.razorpay_order_id || orderRes.orderId!,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
           });
 
           if (verifyRes.success) {
@@ -311,15 +271,27 @@ export function RoboxRegistrationClient() {
               member2Roll,
               member3Name,
               member3Roll,
-              paymentId: mockPaymentId,
+              paymentId: response.razorpay_payment_id,
             });
             setStep(4);
           } else {
-            setErrorMessage("Mock verification failed.");
+            setErrorMessage(verifyRes.error || "Payment verification failed.");
           }
           setIsSubmitting(false);
-        }, 1200);
-      }
+        },
+        modal: {
+          ondismiss: function () {
+            setIsSubmitting(false);
+          },
+        },
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.on("payment.failed", function (failResponse: any) {
+        setErrorMessage(failResponse.error?.description || "Payment failed. Please try again.");
+        setIsSubmitting(false);
+      });
+      rzp.open();
     } catch (err: any) {
       console.error(err);
       setErrorMessage(err.message || "An unexpected error occurred.");

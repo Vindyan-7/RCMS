@@ -124,50 +124,63 @@ export async function createRoboxOrder(
       teamCode = generateTeamCode();
     }
 
-    // 3. Razorpay Order Creation
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
-    const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
+    // 3. Razorpay Order Creation & Key Sanitization
+    let razorpayKeyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || "").trim();
+    let razorpaySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
 
-    let orderId = `order_mock_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    // Strip accidental quotes (single or double) from Vercel dashboard inputs
+    if ((razorpayKeyId.startsWith('"') && razorpayKeyId.endsWith('"')) || (razorpayKeyId.startsWith("'") && razorpayKeyId.endsWith("'"))) {
+      razorpayKeyId = razorpayKeyId.slice(1, -1).trim();
+    }
+    if ((razorpaySecret.startsWith('"') && razorpaySecret.endsWith('"')) || (razorpaySecret.startsWith("'") && razorpaySecret.endsWith("'"))) {
+      razorpaySecret = razorpaySecret.slice(1, -1).trim();
+    }
 
-    if (razorpayKeyId && razorpaySecret && !razorpayKeyId.startsWith("rzp_test_placeholder")) {
-      try {
-        const authHeader = Buffer.from(`${razorpayKeyId}:${razorpaySecret}`).toString("base64");
-        const res = await fetch("https://api.razorpay.com/v1/orders", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Basic ${authHeader}`,
+    if (!razorpayKeyId || !razorpaySecret || razorpayKeyId.startsWith("rzp_test_placeholder")) {
+      return {
+        success: false,
+        error: "Razorpay payment keys are not loaded in the server environment. If you just added them to Vercel, go to the Vercel Deployments tab and click 'Redeploy' so the build loads the new environment variables.",
+      };
+    }
+
+    let orderId = "";
+
+    try {
+      const authHeader = Buffer.from(`${razorpayKeyId}:${razorpaySecret}`).toString("base64");
+      const res = await fetch("https://api.razorpay.com/v1/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Basic ${authHeader}`,
+        },
+        body: JSON.stringify({
+          amount: amountInPaise,
+          currency: "INR",
+          receipt: teamCode,
+          notes: {
+            team_name: input.teamName,
+            primary_phone: cleanPhone,
           },
-          body: JSON.stringify({
-            amount: amountInPaise,
-            currency: "INR",
-            receipt: teamCode,
-            notes: {
-              team_name: input.teamName,
-              primary_phone: cleanPhone,
-            },
-          }),
-        });
+        }),
+      });
 
-        if (res.ok) {
-          const rzOrder = await res.json();
-          orderId = rzOrder.id;
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          console.error("[ROBOX] Razorpay order call failed:", errData);
-          return {
-            success: false,
-            error: errData.error?.description || "Razorpay order creation failed. Please check your merchant keys.",
-          };
-        }
-      } catch (err: any) {
-        console.error("[ROBOX] Razorpay connection error:", err);
+      if (res.ok) {
+        const rzOrder = await res.json();
+        orderId = rzOrder.id;
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        console.error("[ROBOX] Razorpay order call failed:", errData);
         return {
           success: false,
-          error: "Unable to connect to Razorpay. Please check network connectivity.",
+          error: errData.error?.description || "Razorpay order creation failed. Please check your merchant keys.",
         };
       }
+    } catch (err: any) {
+      console.error("[ROBOX] Razorpay connection error:", err);
+      return {
+        success: false,
+        error: "Unable to connect to Razorpay. Please check network connectivity.",
+      };
     }
 
     // 4. Save Registration in DB
@@ -243,7 +256,10 @@ export async function verifyRoboxPayment(
     }
 
     const serverOrderId = reg.razorpay_order_id || razorpayOrderId;
-    const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
+    let razorpaySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
+    if ((razorpaySecret.startsWith('"') && razorpaySecret.endsWith('"')) || (razorpaySecret.startsWith("'") && razorpaySecret.endsWith("'"))) {
+      razorpaySecret = razorpaySecret.slice(1, -1).trim();
+    }
 
     // 2. Cryptographic HMAC SHA256 Signature Verification (Razorpay Standard)
     if (razorpaySecret && !serverOrderId.startsWith("order_mock_")) {
