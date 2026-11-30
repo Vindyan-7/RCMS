@@ -22,7 +22,7 @@ export default function TermsPage() {
           <section className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
             <h2 className="text-base sm:text-lg font-bold text-slate-900">1. Introduction & Acceptance</h2>
             <p>
-              Welcome to <strong>Vindyan Robotics & Tech Solutions</strong> (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). By accessing our website, purchasing robotics hardware kits, microcontrollers, sensor components, or enrolling in educational technical modules, you agree to comply with and be bound by these Terms and Conditions.
+              Welcome to <strong>Parandla Robotics & Tech Solutions</strong> (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;), operated by authorized proprietor <strong>Parandla Sai Vignesh</strong>. By accessing our website, purchasing robotics hardware kits, microcontrollers, sensor components, or enrolling in educational technical modules, you agree to comply with and be bound by these Terms and Conditions.
             </p>
           </section>
 
@@ -62,7 +62,7 @@ export default function TermsPage() {
           </section>
 
           <div className="border-t border-slate-200 pt-6 text-xs text-slate-500">
-            For questions regarding these Terms, contact our support team at <strong className="text-slate-800">vindapradha832@gmail.com</strong>.
+            For questions regarding these Terms, contact our support team at <strong className="text-slate-800">saivigneshparandla142@gmail.com</strong>.
           </div>
         </div>
       </main>

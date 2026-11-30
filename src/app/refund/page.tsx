@@ -22,7 +22,7 @@ export default function RefundPage() {
           <section className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
             <h2 className="text-base sm:text-lg font-bold text-slate-900">1. Order Cancellation</h2>
             <p>
-              Customers may cancel a physical hardware order prior to dispatch (typically within 12 hours of order placement) by emailing <strong>vindapradha832@gmail.com</strong> with their Order Reference ID. If cancelled before shipment, 100% of the purchase amount will be refunded. Once a parcel has been handed over to the courier partner, cancellation is no longer feasible.
+              Customers may cancel a physical hardware order prior to dispatch (typically within 12 hours of order placement) by emailing <strong>saivigneshparandla142@gmail.com</strong> with their Order Reference ID. If cancelled before shipment, 100% of the purchase amount will be refunded. Once a parcel has been handed over to the courier partner, cancellation is no longer feasible.
             </p>
           </section>
 
@@ -51,7 +51,7 @@ export default function RefundPage() {
           </section>
 
           <div className="border-t border-slate-200 pt-6 text-xs text-slate-500">
-            For refund or cancellation assistance, email our dedicated grievance desk at <strong className="text-slate-800">vindapradha832@gmail.com</strong> or call <strong className="text-slate-800">+91 93902 37785</strong>.
+            For refund or cancellation assistance, email our dedicated grievance desk at <strong className="text-slate-800">saivigneshparandla142@gmail.com</strong> or call <strong className="text-slate-800">+91 79958 56533</strong>.
           </div>
         </div>
       </main>

@@ -6,7 +6,7 @@
  * 🔧 HOW IT WORKS:
  * - When `COMPLIANCE_MODE = true`:
  *   The entire website acts as a premium, fully-compliant E-Commerce & STEM
- *   Hardware / Educational Kits store ("Vindyan Robotics & Tech Store").
+ *   Hardware / Educational Kits store ("Parandla Robotics & Tech Store").
  *   All 5 mandatory payment gateway policies (Terms, Privacy, Refund, Shipping,
  *   Contact Us) are rendered in the footer and accessible via direct URLs.
  *   All tournament / event / ticketing / volunteer / admin routes are blocked

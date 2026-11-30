@@ -19,10 +19,10 @@ export function PublicFooter() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 max-w-sm mx-auto sm:mx-0 leading-relaxed">
-                Vindyan Robotics &amp; Tech Solutions. Providing high-performance DIY robotics hardware kits, microcontroller boards, sensor shields, and engineering learning modules for students and makers.
+                Parandla Robotics &amp; Tech Solutions. Providing high-performance DIY robotics hardware kits, microcontroller boards, sensor shields, and engineering learning modules for students and makers.
               </p>
               <div className="pt-1 text-[11px] text-slate-400">
-                Authorized Merchant: <strong>Kalle Sree Vindyan</strong>
+                Authorized Merchant: <strong>Parandla Sai Vignesh</strong>
               </div>
             </div>
 
@@ -100,14 +100,14 @@ export function PublicFooter() {
               <div className="space-y-1.5 text-xs text-slate-600">
                 <p>
                   <strong>Helpline:</strong>{" "}
-                  <a href="tel:+919390237785" className="hover:text-blue-600 font-medium text-slate-900">
-                    +91 93902 37785
+                  <a href="tel:+917995856533" className="hover:text-blue-600 font-medium text-slate-900">
+                    +91 79958 56533
                   </a>
                 </p>
                 <p>
                   <strong>Email:</strong>{" "}
-                  <a href="mailto:vindapradha832@gmail.com" className="hover:text-blue-600 font-medium text-slate-900">
-                    vindapradha832@gmail.com
+                  <a href="mailto:saivigneshparandla142@gmail.com" className="hover:text-blue-600 font-medium text-slate-900">
+                    saivigneshparandla142@gmail.com
                   </a>
                 </p>
                 <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
@@ -121,7 +121,7 @@ export function PublicFooter() {
           </div>
 
           <div className="mt-8 border-t border-slate-100 pt-4 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2 text-center sm:text-left">
-            <p>© {new Date().getFullYear()} Vindyan Robotics &amp; Tech Solutions. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Parandla Robotics &amp; Tech Solutions. All rights reserved.</p>
             <p>100% Genuine Robotics Components &amp; STEM Learning Kits</p>
           </div>
         </div>

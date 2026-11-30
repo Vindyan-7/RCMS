@@ -52,9 +52,9 @@ export default function PrivacyPage() {
             <p>
               If you have any questions or wish to request data correction, contact us at:
               <br />
-              <strong>Email:</strong> vindapradha832@gmail.com
+              <strong>Email:</strong> saivigneshparandla142@gmail.com
               <br />
-              <strong>Entity:</strong> Vindyan Robotics & Tech Solutions, Tirupati, Andhra Pradesh.
+              <strong>Entity:</strong> Parandla Robotics & Tech Solutions, Authorized: Parandla Sai Vignesh, Tirupati, Andhra Pradesh.
             </p>
           </section>
         </div>

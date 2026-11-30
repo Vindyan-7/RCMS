@@ -29,8 +29,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Email Address</h3>
-                  <a href="mailto:vindapradha832@gmail.com" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
-                    vindapradha832@gmail.com
+                  <a href="mailto:saivigneshparandla142@gmail.com" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
+                    saivigneshparandla142@gmail.com
                   </a>
                 </div>
               </div>
@@ -41,8 +41,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Helpline / WhatsApp</h3>
-                  <a href="tel:+919390237785" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
-                    +91 93902 37785
+                  <a href="tel:+917995856533" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
+                    +91 79958 56533
                   </a>
                 </div>
               </div>
@@ -69,9 +69,10 @@ export default function ContactPage() {
                 <div className="space-y-1">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Registered Operations Center</h3>
                   <p className="text-sm font-bold text-slate-900">
-                    Vindyan Robotics &amp; Tech Solutions
+                    Parandla Robotics &amp; Tech Solutions
                   </p>
                   <p className="text-xs text-slate-600 leading-relaxed">
+                    Authorized Individual: Parandla Sai Vignesh<br />
                     Robotics Innovation Hub, Sri Venkateswara College of Engineering (Autonomous),<br />
                     Karakambadi Road, Tirupati, Andhra Pradesh — 517507, India.
                   </p>

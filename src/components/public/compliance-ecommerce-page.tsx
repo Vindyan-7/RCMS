@@ -483,7 +483,7 @@ export function ComplianceEcommercePage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-1.5">
             <h4 className="text-sm font-bold text-slate-900">Can I get technical support for assembling the kit?</h4>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Yes! Every hardware kit comes with detailed circuit schematics and verified starter code. For any wiring assistance or code debugging, you can reach our engineering desk at vindapradha832@gmail.com.
+              Yes! Every hardware kit comes with detailed circuit schematics and verified starter code. For any wiring assistance or code debugging, you can reach our engineering desk at saivigneshparandla142@gmail.com.
             </p>
           </div>
         </div>
