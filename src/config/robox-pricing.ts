@@ -13,26 +13,25 @@
 
 export const ROBOX_PRICING = {
   // ---------------------------------------------------------------------------
-  // 🧪 ACTIVE: LIVE TEST MODE (Testing with Real Razorpay Live Keys for ₹3 - ₹4)
+  // 🚀 PRODUCTION READY (Standard Event Registration Pricing)
   // ---------------------------------------------------------------------------
-  BASE_FEE_SINGLE_DAY2: 8,     // ₹3 for 1 Day 2 event (Total 2 arenas: Line Follower + Maze/Sumo)
-  BASE_FEE_BOTH_DAY2: 10,       // ₹4 for both Day 2 events (All 3 arenas)
-  UPGRADE_DIFFERENCE: 2,       // ₹1 to upgrade from 1 Day 2 track to Both tracks
-  GATEWAY_FEE_SINGLE_DAY2: 0,  // Gateway fee for single Day 2 track (₹0 during ₹3 test)
-  GATEWAY_FEE_BOTH_DAY2: 0,    // Gateway fee for both Day 2 tracks (₹0 during ₹4 test)
-  MEMBER_CASHBACK: 2,          // Cashback indicator for verified club members
+  BASE_FEE_SINGLE_DAY2: 300,   // ₹300 for 1 Day 2 event (Total 2 arenas: Line Follower + Maze/Soccer)
+  BASE_FEE_BOTH_DAY2: 400,     // ₹400 for both Day 2 events (All 3 arenas)
+  UPGRADE_DIFFERENCE: 100,     // ₹100 to upgrade from 1 Day 2 track to Both tracks
+  GATEWAY_FEE_SINGLE_DAY2: 8,  // Gateway fee for single Day 2 track (₹8) -> Total ₹308
+  GATEWAY_FEE_BOTH_DAY2: 10,   // Gateway fee for both Day 2 tracks (₹10) -> Total ₹410
+  MEMBER_CASHBACK: 50,         // ₹50 cashback for verified club members
 
   /*
   // ---------------------------------------------------------------------------
-  // 🚀 PRODUCTION READY (Standard Event Registration Pricing)
-  // (Uncomment these values when your event goes live to students!)
+  // 🧪 LIVE TEST MODE (Testing with Real Razorpay Live Keys for ₹8 - ₹10)
   // ---------------------------------------------------------------------------
-  BASE_FEE_SINGLE_DAY2: 300,
-  BASE_FEE_BOTH_DAY2: 400,
-  UPGRADE_DIFFERENCE: 100,
-  GATEWAY_FEE_SINGLE_DAY2: 8,
-  GATEWAY_FEE_BOTH_DAY2: 10,
-  MEMBER_CASHBACK: 50,
+  BASE_FEE_SINGLE_DAY2: 8,
+  BASE_FEE_BOTH_DAY2: 10,
+  UPGRADE_DIFFERENCE: 2,
+  GATEWAY_FEE_SINGLE_DAY2: 0,
+  GATEWAY_FEE_BOTH_DAY2: 0,
+  MEMBER_CASHBACK: 2,
   */
 } as const;
 
