@@ -135,7 +135,7 @@ export function PublicFooter() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           {/* Brand Column */}
-          <div className="space-y-3 md:col-span-2 text-center sm:text-left">
+          <div className="space-y-3 text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start space-x-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
                 <Bot className="h-5 w-5" />
@@ -144,7 +144,7 @@ export function PublicFooter() {
                 Robotics Club
               </span>
             </div>
-            <p className="text-xs text-slate-500 max-w-md mx-auto sm:mx-0 leading-relaxed">
+            <p className="text-xs text-slate-500 max-w-sm mx-auto sm:mx-0 leading-relaxed">
               Student Activity Council (SAC) Robotics Club platform. Empowering students in hardware engineering, embedded systems, autonomous robotics, and AI/ML competitions.
             </p>
           </div>
@@ -184,15 +184,6 @@ export function PublicFooter() {
               </li>
               <li>
                 <Link
-                  href="/freshers"
-                  className="flex items-center space-x-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg px-2 -mx-2 transition-colors min-h-[44px]"
-                >
-                  <Sparkles className="h-4 w-4 text-blue-500 shrink-0" />
-                  <span>Freshers Campaign</span>
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/leaderboard"
                   className="flex items-center space-x-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg px-2 -mx-2 transition-colors min-h-[44px]"
                 >
@@ -207,6 +198,51 @@ export function PublicFooter() {
                 >
                   <Info className="h-4 w-4 text-slate-400 shrink-0" />
                   <span>About Robotics Club</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Legal & Razorpay Compliance Policies */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-center sm:text-left">
+              Policies &amp; Legal
+            </h4>
+            <ul className="space-y-1 text-xs">
+              <li>
+                <Link
+                  href="/terms"
+                  className="flex items-center space-x-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg px-2 -mx-2 transition-colors min-h-[44px]"
+                >
+                  <FileText className="h-4 w-4 text-slate-400 shrink-0" />
+                  <span>Terms &amp; Conditions</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacy"
+                  className="flex items-center space-x-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg px-2 -mx-2 transition-colors min-h-[44px]"
+                >
+                  <Shield className="h-4 w-4 text-slate-400 shrink-0" />
+                  <span>Privacy Policy</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/refund"
+                  className="flex items-center space-x-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg px-2 -mx-2 transition-colors min-h-[44px]"
+                >
+                  <RefreshCw className="h-4 w-4 text-slate-400 shrink-0" />
+                  <span>Refund &amp; Cancellation</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/contact"
+                  className="flex items-center space-x-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg px-2 -mx-2 transition-colors min-h-[44px]"
+                >
+                  <Phone className="h-4 w-4 text-slate-400 shrink-0" />
+                  <span>Contact &amp; Grievance</span>
                 </Link>
               </li>
             </ul>

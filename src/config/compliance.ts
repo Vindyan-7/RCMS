@@ -18,4 +18,4 @@
  *   leaderboards, and portals. Zero code lost.
  * =============================================================================
  */
-export const COMPLIANCE_MODE = true;
+export const COMPLIANCE_MODE = false;
