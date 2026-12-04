@@ -6,7 +6,7 @@ import { pgTable, varchar, text, integer, boolean, jsonb, timestamp } from "driz
 import { baseColumns } from "./base";
 
 export const roboxRegistrations = pgTable("robox_registrations", {
-  teamCode: varchar("team_code", { length: 32 }).notNull().unique(), // e.g. 'RBX-2026-7841'
+  teamCode: varchar("team_code", { length: 32 }).notNull().unique(), // e.g. 'RBX-26-784123'
   teamName: varchar("team_name", { length: 100 }).notNull(),
   primaryPhone: varchar("primary_phone", { length: 20 }).notNull(),
   primaryEmail: varchar("primary_email", { length: 120 }).notNull(),
@@ -29,11 +29,17 @@ export const roboxRegistrations = pgTable("robox_registrations", {
   
   // Fees (in Rupees)
   baseFee: integer("base_fee").notNull(), // 300 or 400
-  gatewayFee: integer("gateway_fee").notNull(), // ~8 or ~10 (2.36%)
-  totalAmount: integer("total_amount").notNull(), // 308 or 410
+  gatewayFee: integer("gateway_fee").notNull(), // 0 (UPI Manual) or 8/10 (Razorpay)
+  totalAmount: integer("total_amount").notNull(), // 300/400 (UPI) or 308/410 (Razorpay)
   
-  // Payment Status & Gateway Attributes
-  paymentStatus: varchar("payment_status", { length: 20 }).default("PENDING").notNull(), // PENDING, PAID, FAILED
+  // Payment Status, Method & Gateway / Manual UPI Attributes
+  paymentStatus: varchar("payment_status", { length: 30 }).default("PENDING").notNull(), // PENDING, PENDING_VERIFICATION, PAID, REJECTED, FAILED
+  paymentMethod: varchar("payment_method", { length: 30 }).default("UPI_MANUAL").notNull(), // UPI_MANUAL, RAZORPAY, DESK
+  upiTransactionId: varchar("upi_transaction_id", { length: 100 }),
+  paymentScreenshotUrl: text("payment_screenshot_url"),
+  paymentScreenshotPath: text("payment_screenshot_path"),
+  rejectionReason: text("rejection_reason"),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
   razorpayOrderId: varchar("razorpay_order_id", { length: 100 }),
   razorpayPaymentId: varchar("razorpay_payment_id", { length: 100 }),
   razorpaySignature: text("razorpay_signature"),

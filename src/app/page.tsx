@@ -2,9 +2,10 @@ import Link from "next/link";
 import { PublicHeader } from "@/components/public/public-header";
 import { PublicFooter } from "@/components/public/public-footer";
 import { getPublicLeaderboardAction } from "@/actions/public/public_leaderboard.actions";
-import { Bot, Trophy, Cpu, Zap, ArrowRight, Award, Layers, Users, CheckCircle2, Flame } from "lucide-react";
+import { Bot, Trophy, Cpu, Zap, ArrowRight, Award, Layers, Users, CheckCircle2 } from "lucide-react";
 import { COMPLIANCE_MODE } from "@/config/compliance";
 import { ComplianceEcommercePage } from "@/components/public/compliance-ecommerce-page";
+import { HomeRoboxCountdownButton } from "@/components/public/home-robox-countdown-button";
 
 export const dynamic = "force-dynamic";
 
@@ -60,17 +61,7 @@ export default async function PublicHomePage() {
                   <ArrowRight className="h-4 w-4 shrink-0" />
                 </Link>
 
-                <Link
-                  href="/robox"
-                  className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-6 py-3.5 text-xs sm:text-sm shadow-md transition-all hover:scale-[1.02] min-h-[48px] relative group"
-                >
-                  <Flame className="h-4 w-4 text-amber-900 shrink-0 fill-amber-600" />
-                  <span>ROBOX 2026</span>
-                  <span className="ml-1 rounded-full bg-slate-950 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300 animate-pulse">
-                    NEW
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                <HomeRoboxCountdownButton />
               </div>
             </div>
           </div>

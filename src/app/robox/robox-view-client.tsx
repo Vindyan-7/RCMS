@@ -6,6 +6,12 @@ import { PublicHeader } from "@/components/public/public-header";
 import { PublicFooter } from "@/components/public/public-footer";
 import { ROBOX_PRICING } from "@/config/robox-pricing";
 import {
+  ROBOX_SCHEDULE,
+  RoboxEffectiveState,
+  getRoboxEventPhase,
+} from "@/config/robox-settings";
+import { RoboxTeamLookup } from "@/components/robox/robox-team-lookup";
+import {
   Calendar,
   MapPin,
   Users,
@@ -20,6 +26,7 @@ import {
   Target,
   Clock,
   Compass,
+  Search,
 } from "lucide-react";
 
 /**
@@ -74,7 +81,112 @@ function ScrollReveal({
   );
 }
 
-export function RoboxViewClient() {
+/**
+ * Live Countdown Timer to 9 Dec 2026, 09:00 AM IST
+ */
+function RoboxCountdown() {
+  const [timeLeft, setTimeLeft] = useState<{
+    phase: "UPCOMING" | "LIVE" | "COMPLETED";
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+  }>({ phase: "UPCOMING", days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const tick = () => {
+      const now = Date.now();
+      const phase = getRoboxEventPhase(now);
+      if (phase !== "UPCOMING") {
+        setTimeLeft({ phase, days: 0, hours: 0, minutes: 0, seconds: 0 });
+        return;
+      }
+      const diff = Math.max(0, ROBOX_SCHEDULE.EVENT_START_MS - now);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((diff / (1000 * 60)) % 60);
+      const seconds = Math.floor((diff / 1000) % 60);
+      setTimeLeft({ phase, days, hours, minutes, seconds });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="mx-auto inline-flex items-center space-x-2 rounded-2xl bg-slate-800/80 border border-slate-700/80 px-5 py-3 text-xs font-bold text-slate-300">
+        <Clock className="h-4 w-4 text-amber-400 animate-pulse" />
+        <span>9–10 December 2026 • SVCE Tirupati</span>
+      </div>
+    );
+  }
+
+  if (timeLeft.phase === "COMPLETED") {
+    return (
+      <div className="mx-auto inline-flex items-center space-x-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 px-5 py-3 text-xs sm:text-sm font-bold text-emerald-300 shadow-lg">
+        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+        <span>ROBOX 2026 Completed • Event Report &amp; Gallery Coming Soon</span>
+      </div>
+    );
+  }
+
+  if (timeLeft.phase === "LIVE") {
+    return (
+      <div className="mx-auto inline-flex items-center space-x-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 px-5 py-3 text-xs sm:text-sm font-bold text-amber-300 shadow-lg">
+        <span className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping" />
+        <span>ROBOX 2026 IS LIVE NOW • 9–10 December 2026</span>
+      </div>
+    );
+  }
+
+  const units = [
+    { label: "Days", value: timeLeft.days },
+    { label: "Hours", value: timeLeft.hours },
+    { label: "Mins", value: timeLeft.minutes },
+    { label: "Secs", value: timeLeft.seconds },
+  ];
+
+  return (
+    <div className="mx-auto flex flex-col items-center gap-2 pt-1">
+      <div className="text-[11px] font-bold uppercase tracking-widest text-amber-300/90 flex items-center gap-1.5">
+        <Clock className="h-3.5 w-3.5 text-amber-400" />
+        <span>Kickoff Countdown • 9 Dec 2026, 9:00 AM IST</span>
+      </div>
+      <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+        {units.map((u) => (
+          <div
+            key={u.label}
+            className="min-w-[62px] sm:min-w-[74px] rounded-2xl border border-slate-700/90 bg-slate-900/90 px-3 py-2.5 text-center shadow-lg"
+          >
+            <div className="text-xl sm:text-2xl font-black font-mono text-white tabular-nums">
+              {String(u.value).padStart(2, "0")}
+            </div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {u.label}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function RoboxViewClient({
+  effectiveState = "UPI_MANUAL",
+}: {
+  effectiveState?: RoboxEffectiveState;
+}) {
+  const registerButtonLabel =
+    effectiveState === "COMPLETED"
+      ? "Event Completed — View Updates"
+      : effectiveState === "OPENING_SOON"
+      ? "Registrations Opening Soon"
+      : effectiveState === "CLOSED"
+      ? "Registrations Closed — Stay Tuned"
+      : "Register Your Team";
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900">
       {/* Site Header */}
@@ -122,8 +234,13 @@ export function RoboxViewClient() {
               </p>
             </ScrollReveal>
 
-            {/* Quick Info Strip */}
+            {/* Countdown Timer */}
             <ScrollReveal delay={200}>
+              <RoboxCountdown />
+            </ScrollReveal>
+
+            {/* Quick Info Strip */}
+            <ScrollReveal delay={225}>
               <div className="mx-auto flex flex-wrap items-center justify-center gap-3 sm:gap-6 pt-2 text-xs sm:text-sm text-slate-300">
                 <div className="flex items-center space-x-2 rounded-xl bg-slate-800/80 border border-slate-700/80 px-3.5 py-2 shadow-xs">
                   <Calendar className="h-4 w-4 text-amber-400 shrink-0" />
@@ -142,16 +259,24 @@ export function RoboxViewClient() {
               </div>
             </ScrollReveal>
 
-            {/* Primary Action Button: Links to /robox/registration */}
+            {/* Primary Action Buttons */}
             <ScrollReveal delay={250}>
-              <div className="pt-4 flex justify-center">
+              <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <Link
                   href="/robox/registration"
                   className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 px-9 py-4 text-sm sm:text-base font-black transition-all shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 cursor-pointer min-h-[52px]"
                 >
-                  <span>Register Your Team</span>
+                  <span>{registerButtonLabel}</span>
                   <ArrowRight className="h-5 w-5" />
                 </Link>
+
+                <a
+                  href="#team-lookup"
+                  className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 rounded-2xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-100 px-6 py-4 text-xs sm:text-sm font-bold transition-all min-h-[52px]"
+                >
+                  <Search className="h-4 w-4 text-blue-400" />
+                  <span>Check Team Confirmation</span>
+                </a>
               </div>
             </ScrollReveal>
           </div>
@@ -360,21 +485,34 @@ export function RoboxViewClient() {
             </ScrollReveal>
           </div>
 
+          {/* Search Team Confirmation Section */}
+          <ScrollReveal delay={100}>
+            <RoboxTeamLookup />
+          </ScrollReveal>
+
           {/* Bottom Register Prompt */}
           <ScrollReveal delay={100}>
             <div className="rounded-3xl bg-slate-900 text-white p-8 sm:p-10 text-center space-y-4 shadow-xl">
               <h3 className="text-xl sm:text-3xl font-black tracking-tight">
-                Ready to battle in ROBOX 2026?
+                {effectiveState === "COMPLETED"
+                  ? "ROBOX 2026 Has Been Completed!"
+                  : "Ready to battle in ROBOX 2026?"}
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-                Slot your team today. Test your driving skills, battle for trophies, and celebrate robotics at SVCE.
+                {effectiveState === "COMPLETED"
+                  ? "Thank you to every competing team! Event reports, winners, and photo gallery updates will be posted soon."
+                  : "Slot your team today. Test your driving skills, battle for trophies, and celebrate robotics at SVCE."}
               </p>
               <div className="pt-2">
                 <Link
                   href="/robox/registration"
                   className="inline-flex items-center space-x-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-7 py-3.5 text-xs sm:text-sm transition-all shadow-md hover:scale-105 active:scale-95 cursor-pointer min-h-[48px]"
                 >
-                  <span>Register Your Team Now</span>
+                  <span>
+                    {effectiveState === "COMPLETED"
+                      ? "View Completion Updates"
+                      : registerButtonLabel}
+                  </span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

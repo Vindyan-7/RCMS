@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Script from "next/script";
+import Link from "next/link";
 import {
   Users,
   CheckCircle2,
@@ -25,9 +26,35 @@ import {
   Clock,
   Layers,
   Flag,
+  Upload,
+  Image as ImageIcon,
+  QrCode,
+  Search,
+  Trophy,
 } from "lucide-react";
-import { createRoboxOrder, verifyRoboxPayment, recordRoboxPaymentFailure } from "@/actions/robox-actions";
+import {
+  createRoboxOrder,
+  verifyRoboxPayment,
+  recordRoboxPaymentFailure,
+  submitRoboxUpiRegistrationAction,
+} from "@/actions/robox-actions";
 import { ROBOX_PRICING, getRoboxFee } from "@/config/robox-pricing";
+import {
+  ROBOX_UPI_DETAILS,
+  RoboxEffectiveState,
+} from "@/config/robox-settings";
+import {
+  downloadRoboxPassPng,
+  downloadRoboxPendingReceiptPng,
+  generateRoboxPassBlob,
+  shareRoboxPassOnWhatsApp,
+} from "@/lib/robox-pass-canvas";
+import { compressPaymentScreenshot } from "@/lib/compress-image";
+import {
+  UTR_DIGIT_LENGTH,
+  resolveUtrPaste,
+  sanitizeTypedUtr,
+} from "@/lib/utr-input";
 
 declare global {
   interface Window {
@@ -35,9 +62,16 @@ declare global {
   }
 }
 
-export function RoboxRegistrationClient() {
-  // Step State: 1 = Team Info, 2 = Event Selection, 3 = Review & Checkout, 4 = Confirmed Ticket, 5 = Payment Failed
+export function RoboxRegistrationClient({
+  effectiveState = "UPI_MANUAL",
+}: {
+  effectiveState?: RoboxEffectiveState;
+}) {
+  // Step State: 1 = Team Info, 2 = Event Selection, 3 = Review & Pay, 4 = Pass/Submitted, 5 = Payment Failed
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+
+  const isUpiMode = effectiveState === "UPI_MANUAL";
+  const isRazorpayMode = effectiveState === "RAZORPAY";
 
   // Container ref to control top-scrolling on step transition
   const wizardContainerRef = useRef<HTMLDivElement>(null);
@@ -52,6 +86,8 @@ export function RoboxRegistrationClient() {
   const member3RollRef = useRef<HTMLInputElement>(null);
   const day1CardRef = useRef<HTMLDivElement>(null);
   const day2CardRef = useRef<HTMLDivElement>(null);
+  const utrInputRef = useRef<HTMLInputElement>(null);
+  const screenshotCardRef = useRef<HTMLLabelElement>(null);
 
   // Field-specific validation errors for inline feedback
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -102,14 +138,37 @@ export function RoboxRegistrationClient() {
   } | null>(null);
 
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedUpi, setCopiedUpi] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [shareToast, setShareToast] = useState<string | null>(null);
   const [cachedPassBlob, setCachedPassBlob] = useState<Blob | null>(null);
   const [cachedPassFile, setCachedPassFile] = useState<File | null>(null);
 
+  // Manual UPI Screenshot States
+  const [upiTransactionId, setUpiTransactionId] = useState("");
+  const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const [submittedPendingData, setSubmittedPendingData] = useState<{
+    teamCode: string;
+    teamName: string;
+    totalAmount: number;
+    upiTransactionId: string;
+    day2Events: string[];
+    member1Name: string;
+    member1Roll: string;
+    member2Name?: string;
+    member2Roll?: string;
+    member3Name?: string;
+    member3Roll?: string;
+  } | null>(null);
+
   // Calculations (Driven centrally from src/config/robox-pricing.ts)
-  const { isBoth: isBothDay2, baseFee, gatewayFee, totalAmount } = getRoboxFee(day2Events.length);
+  // UPI Screenshot mode charges ₹0 transaction/gateway fee; Razorpay standby applies gateway fee.
+  const { isBoth: isBothDay2, baseFee, gatewayFee, totalAmount } = getRoboxFee(
+    day2Events.length,
+    isRazorpayMode ? "RAZORPAY" : "UPI_MANUAL"
+  );
 
   // Auto-scroll wizard to the top whenever step changes
   useEffect(() => {
@@ -151,6 +210,11 @@ export function RoboxRegistrationClient() {
 
   // Live Validity Check for Step 2
   const isStep2Valid = day1Selected && day2Events.length > 0;
+
+  // Live Validity Check for Step 3 (Manual UPI Screenshot)
+  const isUtrValid = upiTransactionId.length === UTR_DIGIT_LENGTH;
+  const isScreenshotValid = screenshotFile !== null;
+  const isStep3UpiValid = isUtrValid && isScreenshotValid;
 
   // Toggle Day 1 Event
   const toggleDay1 = () => {
@@ -282,28 +346,6 @@ export function RoboxRegistrationClient() {
     });
   };
 
-  // Rounded rectangle helper for HTML5 Canvas
-  const drawRoundedRect = (
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    radius: number
-  ) => {
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + width - radius, y);
-    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-    ctx.lineTo(x + width, y + height - radius);
-    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    ctx.lineTo(x + radius, y + height);
-    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-    ctx.lineTo(x, y + radius);
-    ctx.quadraticCurveTo(x, y, x + radius, y);
-    ctx.closePath();
-  };
-
   // Complete Reset of Form & State (Start Over from Scratch)
   const handleResetAll = () => {
     setTeamName("");
@@ -324,11 +366,110 @@ export function RoboxRegistrationClient() {
     setPendingTeamCode(null);
     setConfirmedData(null);
     setIsPaymentConfirmed(false);
+    setUpiTransactionId("");
+    setScreenshotFile(null);
+    setScreenshotPreview(null);
+    setSubmittedPendingData(null);
     setCachedPassBlob(null);
     setCachedPassFile(null);
     setShareToast(null);
     setFieldErrors({});
     setStep(1);
+  };
+
+  // Manual UPI Screenshot Selection + Client-side Compression
+  const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setErrorMessage(null);
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setErrorMessage("Please upload a valid JPG, PNG, or WEBP payment screenshot.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setErrorMessage("Screenshot file is too large (max 10MB before compression).");
+      return;
+    }
+
+    const compressed = await compressPaymentScreenshot(file);
+    setScreenshotFile(compressed);
+    clearFieldError("screenshot");
+    const reader = new FileReader();
+    reader.onload = () => setScreenshotPreview(String(reader.result || ""));
+    reader.readAsDataURL(compressed);
+  };
+
+  // Submit Registration via Manual UPI Screenshot & UTR (Click-to-Guide Validation)
+  const handleSubmitUpiRegistration = async () => {
+    setErrorMessage(null);
+
+    // 1. Validate 12-digit UTR & auto-scroll/focus if incomplete
+    if (!isUtrValid) {
+      const msg =
+        upiTransactionId.length === 0
+          ? "Please enter your 12-digit UPI Transaction / UTR Reference ID."
+          : `Check UTR — entered ${upiTransactionId.length}/${UTR_DIGIT_LENGTH} digits. It must be exact 12 digits.`;
+      setFieldErrors({ upiTransactionId: msg });
+      utrInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      utrInputRef.current?.focus();
+      return;
+    }
+
+    // 2. Validate payment screenshot & auto-scroll if missing
+    if (!isScreenshotValid || !screenshotFile) {
+      setFieldErrors({
+        screenshot: `Please upload your ₹${totalAmount} UPI payment screenshot to complete registration.`,
+      });
+      screenshotCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    setFieldErrors({});
+    const cleanUtr = upiTransactionId;
+
+    setIsSubmitting(true);
+    try {
+      const fd = new FormData();
+      fd.append("teamName", teamName.trim());
+      fd.append("primaryPhone", primaryPhone.trim());
+      fd.append("primaryEmail", primaryEmail.trim());
+      fd.append("member1Name", member1Name.trim());
+      fd.append("member1Roll", member1Roll.trim());
+      fd.append("member2Name", member2Name.trim());
+      fd.append("member2Roll", member2Roll.trim());
+      fd.append("member3Name", member3Name.trim());
+      fd.append("member3Roll", member3Roll.trim());
+      fd.append("day2Events", JSON.stringify(day2Events));
+      fd.append("upiTransactionId", cleanUtr);
+      fd.append("screenshot", screenshotFile);
+
+      const res = await submitRoboxUpiRegistrationAction(fd);
+      if (!res.success || !res.teamCode) {
+        setErrorMessage(res.error || "Could not submit your registration. Please check details and retry.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      setSubmittedPendingData({
+        teamCode: res.teamCode,
+        teamName: teamName.trim(),
+        totalAmount: res.totalAmount || totalAmount,
+        upiTransactionId: res.upiTransactionId || cleanUtr.toUpperCase(),
+        day2Events: [...day2Events],
+        member1Name: member1Name.trim(),
+        member1Roll: member1Roll.trim().toUpperCase(),
+        member2Name: member2Name.trim() || undefined,
+        member2Roll: member2Roll.trim().toUpperCase() || undefined,
+        member3Name: member3Name.trim() || undefined,
+        member3Roll: member3Roll.trim().toUpperCase() || undefined,
+      });
+      setStep(4);
+    } catch (err: any) {
+      setErrorMessage(err.message || "Unexpected error while submitting registration.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Initiate Payment & Razorpay Checkout
@@ -465,186 +606,18 @@ export function RoboxRegistrationClient() {
     }
   };
 
-  // Render high-res Canvas Ticket
-  const renderTicketCanvas = (data: NonNullable<typeof confirmedData>): HTMLCanvasElement | null => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 720;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    // 1. Background Card with Rounded Corners
-    drawRoundedRect(ctx, 20, 20, 1160, 680, 28);
-    const gradient = ctx.createLinearGradient(20, 20, 1180, 700);
-    gradient.addColorStop(0, "#090d16");
-    gradient.addColorStop(0.5, "#0f172a");
-    gradient.addColorStop(1, "#1e293b");
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 2. Subtle Watermark SVCE Text
-    ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
-    ctx.font = "bold 140px sans-serif";
-    ctx.fillText("SVCE", 720, 320);
-
-    // 3. Top Header: Event Title & Badges
-    ctx.fillStyle = "#f59e0b";
-    ctx.font = "bold 34px sans-serif";
-    ctx.fillText("ROBOX 2026", 60, 85);
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "14px sans-serif";
-    ctx.fillText("ANNUAL FLAGSHIP ROBOTICS TOURNAMENT • OPEN AUDITORIUM", 60, 115);
-
-    // Verified Badge
-    drawRoundedRect(ctx, 960, 55, 180, 42, 21);
-    ctx.fillStyle = "rgba(16, 185, 129, 0.15)";
-    ctx.fill();
-    ctx.strokeStyle = "#10b981";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = "#10b981";
-    ctx.font = "bold 15px sans-serif";
-    ctx.fillText("✓ CONFIRMED", 995, 82);
-
-    // 4. Divider Line
-    ctx.beginPath();
-    ctx.moveTo(60, 145);
-    ctx.lineTo(1140, 145);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.closePath();
-
-    // 5. Team Code Box
-    drawRoundedRect(ctx, 60, 175, 420, 110, 18);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
-    ctx.fill();
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "12px sans-serif";
-    ctx.fillText("OFFICIAL TEAM IDENTIFIER", 85, 205);
-
-    ctx.fillStyle = "#f59e0b";
-    ctx.font = "bold 38px monospace";
-    ctx.fillText(data.teamCode, 85, 255);
-
-    // 6. Team Details (Right Column)
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "13px sans-serif";
-    ctx.fillText("TEAM NAME", 520, 195);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 26px sans-serif";
-    ctx.fillText(data.teamName, 520, 230);
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "13px sans-serif";
-    ctx.fillText("TOURNAMENT DATES & VENUE", 520, 270);
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = "bold 16px sans-serif";
-    ctx.fillText("9–10 December 2026 • SVCE Open Auditorium, Tirupati", 520, 295);
-
-    // 7. Registered Tracks Section
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "13px sans-serif";
-    ctx.fillText("CONFIRMED COMPETITION TRACKS", 60, 335);
-
-    const tracks = ["Robo Rush (Day 1)", ...data.day2Events.map((t) => (t === "robo_maze" ? "Robo Maze (Day 2)" : "Robo Soccer (Day 2)"))];
-    let trackX = 60;
-    tracks.forEach((track) => {
-      const textWidth = ctx.measureText(track).width + 36;
-      drawRoundedRect(ctx, trackX, 355, textWidth, 40, 12);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText(track, trackX + 18, 380);
-      trackX += textWidth + 16;
-    });
-
-    // 8. Team Roster Box
-    drawRoundedRect(ctx, 60, 420, 1080, 125, 16);
-    ctx.fillStyle = "rgba(30, 41, 59, 0.6)";
-    ctx.fill();
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "12px sans-serif";
-    ctx.fillText("REGISTERED TEAM ROSTER", 85, 445);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 15px sans-serif";
-    ctx.fillText(`1. ${data.member1Name} (${data.member1Roll}) - Team Leader`, 85, 472);
-
-    if (data.member2Name) {
-      ctx.fillStyle = "#cbd5e1";
-      ctx.fillText(`2. ${data.member2Name} (${data.member2Roll})`, 85, 502);
-    }
-    if (data.member3Name) {
-      ctx.fillStyle = "#cbd5e1";
-      ctx.fillText(`3. ${data.member3Name} (${data.member3Roll})`, 85, 532);
-    }
-
-    // 9. Member Cashback Alert Card
-    drawRoundedRect(ctx, 60, 565, 1080, 50, 12);
-    ctx.fillStyle = "rgba(245, 158, 11, 0.1)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = "#fde047";
-    ctx.font = "14px sans-serif";
-    ctx.fillText(`⭐ Robotics Club Member Cashback: Visit desk on Dec 9 with member ID to receive your ₹${ROBOX_PRICING.MEMBER_CASHBACK} rebate.`, 85, 596);
-
-    // 10. Watermark Footer
-    ctx.fillStyle = "#64748b";
-    ctx.font = "13px sans-serif";
-    ctx.fillText("Official Entry Pass • Sri Venkateswara College of Engineering (Autonomous), Tirupati • Organised by SVCE Robotics Club", 60, 650);
-
-    return canvas;
-  };
-
-  // Generate high-res image blob (Zero external packages, 100% native 2D canvas, no external images = zero CORS/taint risk)
-  const generateRoboxPassBlob = async (data: NonNullable<typeof confirmedData>): Promise<Blob | null> => {
-    try {
-      const canvas = renderTicketCanvas(data);
-      if (!canvas) return null;
-      return new Promise((resolve) => {
-        canvas.toBlob((blob) => resolve(blob), "image/png", 1.0);
-      });
-    } catch (err) {
-      console.error("Failed to generate ticket blob:", err);
-      return null;
-    }
-  };
-
   // Pre-generate pass image blob and File object as soon as confirmedData arrives in Step 4
-  // This solves the "User Activation / Gesture Expired" issue on mobile browsers (iOS Safari / Android Chrome)
-  // because navigator.share() can now be called synchronously during the user click without async delay!
   useEffect(() => {
     if (step === 4 && confirmedData) {
       generateRoboxPassBlob(confirmedData)
         .then((blob) => {
           if (blob) {
             setCachedPassBlob(blob);
-            const file = new File([blob], `ROBOX_Pass_${confirmedData.teamCode}.png`, {
-              type: "image/png",
-            });
-            setCachedPassFile(file);
+            setCachedPassFile(
+              new File([blob], `ROBOX_Pass_${confirmedData.teamCode}.png`, {
+                type: "image/png",
+              })
+            );
           }
         })
         .catch((err) => {
@@ -653,131 +626,123 @@ export function RoboxRegistrationClient() {
     }
   }, [step, confirmedData]);
 
-  // Download Ticket PNG
+  // Download Ticket PNG (shared canvas helper)
   const handleDownloadTicket = () => {
     if (!confirmedData) return;
     setIsDownloading(true);
-
-    try {
-      const canvas = renderTicketCanvas(confirmedData);
-      if (!canvas) return;
-
-      const dataUrl = canvas.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `ROBOX_2026_${confirmedData.teamCode}.png`;
-      a.click();
-    } catch (err) {
-      console.error("Error generating canvas badge", err);
-    } finally {
-      setIsDownloading(false);
-    }
+    downloadRoboxPassPng(confirmedData);
+    setIsDownloading(false);
   };
 
-  // WhatsApp Share with Pre-generated File (Bypasses User Gesture Timeout) & Robust Desktop Fallback
+  // WhatsApp Share (shared helper)
   const handleWhatsAppShare = async () => {
     if (!confirmedData) return;
     setIsSharing(true);
     setShareToast(null);
-
-    const tracksText = `Robo Rush + ${confirmedData.day2Events.map((t) => (t === "robo_maze" ? "Robo Maze" : "Robo Soccer")).join(" + ")}`;
-    const eventUrl = "https://robotics-beta-ashen.vercel.app/robox";
-    const caption = `🔥 *I have registered for ROBOX 2026 successfully!* 🤖🎉\n\n` +
-      `Team Name: *${confirmedData.teamName}*\n` +
-      `Team Pass ID: *${confirmedData.teamCode}*\n` +
-      `Registered Arenas: *${tracksText}*\n` +
-      `Dates: 9–10 December 2026\n` +
-      `Venue: Open Auditorium, SVCE Tirupati\n\n` +
-      `👉 Check out the challenge & register your team here:\n${eventUrl}`;
-    const fileName = `ROBOX_Pass_${confirmedData.teamCode}.png`;
-
-    try {
-      // 1. Obtain image blob and File object (instant if pre-generated, eliminating gesture expiry)
-      let imageBlob = cachedPassBlob;
-      let imageFile = cachedPassFile;
-
-      if (!imageBlob || !imageFile) {
-        imageBlob = await generateRoboxPassBlob(confirmedData);
-        if (!imageBlob) throw new Error("Could not generate pass image.");
-        imageFile = new File([imageBlob], fileName, { type: "image/png" });
-        setCachedPassBlob(imageBlob);
-        setCachedPassFile(imageFile);
-      }
-
-      // 2. MOBILE CHECK: Web Share API Level 2 (Files support in Secure Context)
-      const canShareFiles = typeof navigator !== "undefined" &&
-                            typeof navigator.canShare === "function" &&
-                            navigator.canShare({ files: [imageFile] });
-
-      if (canShareFiles && typeof navigator.share === "function") {
-        try {
-          await navigator.share({
-            files: [imageFile],
-            title: `ROBOX 2026 Pass - ${confirmedData.teamName}`,
-            text: caption,
-          });
-          setIsSharing(false);
-          return; // Native share sheet launched with image attached!
-        } catch (shareErr: any) {
-          if (shareErr.name === "AbortError") {
-            // User cancelled share sheet (normal dismissal)
-            setIsSharing(false);
-            return;
-          }
-          console.warn("navigator.share failed, falling back to desktop/clipboard mode:", shareErr);
-        }
-      }
-
-      // 3. DESKTOP / FALLBACK MODE:
-      // Direct download backup so user definitely has the image file
-      try {
-        const downloadUrl = URL.createObjectURL(imageBlob);
-        const downloadLink = document.createElement("a");
-        downloadLink.href = downloadUrl;
-        downloadLink.download = fileName;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-        setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-      } catch (dlErr) {
-        console.warn("Auto-download failed:", dlErr);
-      }
-
-      // Copy image to clipboard if supported
-      let copiedToClipboard = false;
-      if (typeof navigator !== "undefined" && navigator.clipboard && typeof ClipboardItem !== "undefined") {
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({ "image/png": imageBlob }),
-          ]);
-          copiedToClipboard = true;
-        } catch (clipErr) {
-          console.warn("Clipboard image write not permitted:", clipErr);
-        }
-      }
-
-      // Open WhatsApp Web
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(caption)}`;
-      const waWindow = window.open(waUrl, "_blank");
-      if (!waWindow) {
-        // Fallback if popup blocker intercepted window.open
-        window.location.href = waUrl;
-      }
-
-      if (copiedToClipboard) {
-        setShareToast("📋 Pass image copied to clipboard & downloaded! In WhatsApp, simply press Ctrl+V / Paste (or drag the downloaded pass).");
-      } else {
-        setShareToast("📥 Pass downloaded! In WhatsApp, attach the downloaded pass image to share it with your team.");
-      }
-    } catch (error) {
-      console.error("WhatsApp share failed:", error);
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(caption)}`;
-      window.open(waUrl, "_blank");
-      setShareToast("💬 WhatsApp opened! Use 'Download Pass PNG' to save and share your pass.");
-    } finally {
-      setIsSharing(false);
+    const { toastMessage } = await shareRoboxPassOnWhatsApp(
+      confirmedData,
+      cachedPassBlob,
+      cachedPassFile
+    );
+    if (toastMessage) {
+      setShareToast(toastMessage);
     }
+    setIsSharing(false);
   };
+
+  // ---------------------------------------------------------------------------
+  // STATUS GATES (OFF: Opening Soon / Closed, or Auto-Completed after Dec 10)
+  // ---------------------------------------------------------------------------
+  if (effectiveState === "COMPLETED") {
+    return (
+      <div
+        id="register"
+        className="relative rounded-3xl border border-slate-200 bg-white shadow-xl overflow-hidden scroll-mt-24"
+      >
+        <div className="h-2 bg-gradient-to-r from-emerald-500 via-blue-600 to-amber-400" />
+        <div className="p-8 sm:p-12 text-center space-y-5">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 shadow-xs">
+            <Trophy className="h-8 w-8" />
+          </div>
+          <div className="space-y-2 max-w-lg mx-auto">
+            <span className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+              9–10 December 2026 • Concluded
+            </span>
+            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              ROBOX 2026 Event Has Been Completed!
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Thank you to every competing team, volunteer, and supporter who made ROBOX 2026 unforgettable! You will be updated with the official event report and photo gallery soon.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <Link
+              href="/robox"
+              className="inline-flex items-center justify-center space-x-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 text-xs sm:text-sm font-bold transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to ROBOX Overview</span>
+            </Link>
+            <a
+              href="#team-lookup"
+              className="inline-flex items-center justify-center space-x-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-6 py-3 text-xs sm:text-sm font-bold transition-colors"
+            >
+              <Search className="h-4 w-4 text-blue-600" />
+              <span>Lookup Team Record</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (effectiveState === "OPENING_SOON" || effectiveState === "CLOSED") {
+    const isOpeningSoon = effectiveState === "OPENING_SOON";
+    return (
+      <div
+        id="register"
+        className="relative rounded-3xl border border-slate-200 bg-white shadow-xl overflow-hidden scroll-mt-24"
+      >
+        <div className="h-2 bg-gradient-to-r from-amber-400 via-orange-500 to-slate-700" />
+        <div className="p-8 sm:p-12 text-center space-y-5">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 shadow-xs">
+            <Clock className="h-8 w-8" />
+          </div>
+          <div className="space-y-2 max-w-lg mx-auto">
+            <span className="inline-block rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700">
+              {isOpeningSoon ? "Launching Shortly" : "Registrations Paused / Closed"}
+            </span>
+            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {isOpeningSoon
+                ? "Registrations Will Open Soon!"
+                : "Registrations Are Closed — Stay Tuned for the Event!"}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {isOpeningSoon
+                ? "Team entries for ROBOX 2026 (9–10 Dec 2026) are opening shortly. Keep your 1–3 member team details ready and check back soon!"
+                : "Team registrations for ROBOX 2026 are currently closed. Already submitted your team? Enter your Team Code below to check confirmation status or download your Competitor Pass."}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <Link
+              href="/robox"
+              className="inline-flex items-center justify-center space-x-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 text-xs sm:text-sm font-bold transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to ROBOX Overview</span>
+            </Link>
+            <a
+              href="#team-lookup"
+              className="inline-flex items-center justify-center space-x-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-6 py-3 text-xs sm:text-sm font-bold transition-colors"
+            >
+              <Search className="h-4 w-4 text-blue-600" />
+              <span>Check Team Confirmation</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1478,12 +1443,16 @@ export function RoboxRegistrationClient() {
                 <span>Base Registration Fee</span>
                 <span className="font-bold text-slate-900">₹{baseFee}.00</span>
               </div>
-              {gatewayFee > 0 && (
-                <div className="flex justify-between items-center text-xs text-slate-600">
-                  <span>Gateway Processing Fee (2.36%)</span>
+              <div className="flex justify-between items-center text-xs text-slate-600">
+                <span>
+                  {isUpiMode ? "Direct UPI Transaction Fee" : "Gateway Processing Fee (2.36%)"}
+                </span>
+                {isUpiMode ? (
+                  <span className="font-bold text-emerald-600">₹0.00 (Free)</span>
+                ) : (
                   <span className="font-bold text-slate-900">₹{gatewayFee}.00</span>
-                </div>
-              )}
+                )}
+              </div>
               <div className="flex justify-between items-center pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
                 <span>Total Payable</span>
                 <span className="text-lg font-black text-blue-600">₹{totalAmount}.00</span>
@@ -1503,6 +1472,246 @@ export function RoboxRegistrationClient() {
               </div>
             </div>
 
+            {/* DIRECT UPI QR + SCREENSHOT PAYMENT SECTION */}
+            {isUpiMode && (
+              <div className="rounded-2xl border-2 border-blue-200 bg-blue-50/40 p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-200/70 pb-3">
+                  <div className="flex items-center space-x-2">
+                    <QrCode className="h-5 w-5 text-blue-600" />
+                    <h4 className="text-sm sm:text-base font-black text-slate-900">
+                      Step 1: Pay ₹{totalAmount}.00 via PhonePe / GPay / Paytm
+                    </h4>
+                  </div>
+                  <span className="self-start sm:self-auto rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                    ₹0 Transaction Fee
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                  {/* Cropped PhonePe QR */}
+                  <div className="flex flex-col items-center space-y-3 rounded-2xl bg-slate-950 p-5 text-center border border-slate-800 shadow-md">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+                      Scan &amp; Pay Exact Amount: ₹{totalAmount}
+                    </span>
+                    <div className="rounded-xl overflow-hidden border-2 border-slate-700 bg-black p-1">
+                      <img
+                        src={ROBOX_UPI_DETAILS.qrImagePath}
+                        alt="ROBOX 2026 UPI QR Code"
+                        className="w-48 h-48 sm:w-52 sm:h-52 object-contain"
+                      />
+                    </div>
+                    <div className="text-xs font-bold text-white tracking-wide">
+                      {ROBOX_UPI_DETAILS.receiverName}
+                    </div>
+                    <a
+                      href={ROBOX_UPI_DETAILS.qrImagePath}
+                      download="ROBOX_2026_UPI_QR.png"
+                      className="inline-flex items-center space-x-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Download QR Code</span>
+                    </a>
+                  </div>
+
+                  {/* UPI ID Copy Box + Instructions */}
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 shadow-xs">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Official UPI ID (Tap to Copy)
+                      </div>
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                        <span className="font-mono text-sm sm:text-base font-black text-slate-900 select-all">
+                          {ROBOX_UPI_DETAILS.upiId}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(ROBOX_UPI_DETAILS.upiId);
+                            setCopiedUpi(true);
+                            setTimeout(() => setCopiedUpi(false), 2000);
+                          }}
+                          className="inline-flex items-center space-x-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 text-xs font-bold transition-colors shrink-0"
+                        >
+                          {copiedUpi ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              <span>Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copy UPI</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Account Holder: <strong className="text-slate-700">{ROBOX_UPI_DETAILS.receiverName}</strong>
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 text-xs text-slate-600">
+                      <div className="font-bold text-slate-900">Quick Instructions:</div>
+                      <ol className="list-decimal list-inside space-y-1 text-[11px] sm:text-xs">
+                        <li>Scan the QR code or send <strong>₹{totalAmount}.00</strong> to <strong>{ROBOX_UPI_DETAILS.upiId}</strong>.</li>
+                        <li>Note down the <strong>12-digit UPI Transaction / UTR ID</strong> from your app.</li>
+                        <li>Take a clear <strong>payment screenshot</strong> and upload it below.</li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Step 2: UTR + Screenshot Proof Inputs */}
+                <div className="border-t border-blue-200/70 pt-5 space-y-4">
+                  <h4 className="text-sm sm:text-base font-black text-slate-900">
+                    Step 2: Enter UTR &amp; Upload Payment Screenshot
+                  </h4>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        12-Digit UPI Transaction / UTR ID <span className="text-red-500">*</span>
+                      </label>
+                      <span
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                          isUtrValid
+                            ? "bg-emerald-100 text-emerald-700"
+                            : upiTransactionId.length > 0
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {isUtrValid
+                          ? "✓ 12/12 digits"
+                          : `${upiTransactionId.length}/${UTR_DIGIT_LENGTH} digits`}
+                      </span>
+                    </div>
+                    <input
+                      ref={utrInputRef}
+                      type="text"
+                      inputMode="numeric"
+                      value={upiTransactionId}
+                      onChange={(e) => {
+                        setUpiTransactionId(sanitizeTypedUtr(e.target.value));
+                        setErrorMessage(null);
+                        clearFieldError("upiTransactionId");
+                      }}
+                      onPaste={(e) => {
+                        e.preventDefault();
+                        const pasted = e.clipboardData.getData("text");
+                        const target = e.currentTarget;
+                        const nextVal = resolveUtrPaste(
+                          upiTransactionId,
+                          pasted,
+                          target.selectionStart,
+                          target.selectionEnd
+                        );
+                        setUpiTransactionId(nextVal);
+                        setErrorMessage(null);
+                        clearFieldError("upiTransactionId");
+                      }}
+                      placeholder="Paste or type exact 12-digit UTR (e.g., 432198765432)"
+                      className={`w-full rounded-xl border bg-white px-4 py-3 text-sm font-mono font-bold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                        fieldErrors.upiTransactionId
+                          ? "border-red-500 ring-2 ring-red-500/20 focus:border-red-600 focus:ring-red-500/30"
+                          : isUtrValid
+                          ? "border-emerald-500 focus:border-emerald-600 focus:ring-emerald-500/20"
+                          : "border-slate-300 focus:border-blue-600 focus:ring-blue-500/30"
+                      }`}
+                    />
+                    {fieldErrors.upiTransactionId ? (
+                      <p className="text-xs font-bold text-red-600 flex items-center gap-1 pt-0.5">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{fieldErrors.upiTransactionId}</span>
+                      </p>
+                    ) : upiTransactionId.length > 0 && !isUtrValid ? (
+                      <p className="text-[11px] font-semibold text-amber-700 flex items-center gap-1 pt-0.5">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          Check UTR — entered {upiTransactionId.length}/12 digits. Need{" "}
+                          {UTR_DIGIT_LENGTH - upiTransactionId.length} more digit
+                          {UTR_DIGIT_LENGTH - upiTransactionId.length === 1 ? "" : "s"}.
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-slate-500">
+                        Tip: Copying directly from PhonePe / GPay / Paytm? Just paste it here — full 12 digits are captured cleanly.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Payment Screenshot (JPG / PNG / WEBP) <span className="text-red-500">*</span>
+                      </label>
+                      {isScreenshotValid && (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                          ✓ Attached
+                        </span>
+                      )}
+                    </div>
+                    <label
+                      ref={screenshotCardRef}
+                      className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed bg-white p-5 cursor-pointer transition-all text-center ${
+                        fieldErrors.screenshot
+                          ? "border-red-500 bg-red-50/40 ring-2 ring-red-500/20"
+                          : isScreenshotValid
+                          ? "border-emerald-400 bg-emerald-50/20"
+                          : "border-slate-300 hover:border-blue-500 hover:bg-blue-50/20"
+                      }`}
+                    >
+                      {screenshotPreview ? (
+                        <div className="flex flex-col sm:flex-row items-center gap-4">
+                          <img
+                            src={screenshotPreview}
+                            alt="Uploaded Payment Screenshot Preview"
+                            className="h-28 w-auto rounded-xl border border-slate-200 shadow-xs object-contain"
+                          />
+                          <div className="text-left space-y-1">
+                            <div className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                              <CheckCircle2 className="h-4 w-4" />
+                              <span>Screenshot Attached</span>
+                            </div>
+                            <div className="text-[11px] text-slate-500 truncate max-w-[220px]">
+                              {screenshotFile?.name}
+                            </div>
+                            <div className="text-[11px] font-bold text-blue-600 underline">
+                              Click to replace image
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-2 py-2">
+                          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                            <ImageIcon className="h-6 w-6" />
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold text-slate-800">
+                            Click to upload your ₹{totalAmount} payment screenshot
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            Ensure the amount (₹{totalAmount}), status, and UTR number are clearly visible
+                          </div>
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleScreenshotChange}
+                        className="hidden"
+                      />
+                    </label>
+                    {fieldErrors.screenshot && (
+                      <p className="text-xs font-bold text-red-600 flex items-center gap-1 pt-0.5">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{fieldErrors.screenshot}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
               <button
@@ -1514,30 +1723,182 @@ export function RoboxRegistrationClient() {
                 <span>Back to Tracks</span>
               </button>
 
+              {isUpiMode ? (
+                <div className="w-full sm:w-auto flex flex-col items-stretch sm:items-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSubmitUpiRegistration}
+                    disabled={isSubmitting}
+                    className={`w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl px-8 py-3.5 text-sm font-black transition-all min-h-[48px] disabled:opacity-50 ${
+                      isStep3UpiValid
+                        ? "bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xl shadow-amber-400/30 ring-4 ring-amber-300/40 hover:scale-[1.02]"
+                        : "bg-slate-200 text-slate-500 hover:bg-slate-300 cursor-pointer"
+                    }`}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
+                        <span>Uploading Proof &amp; Registering...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4" />
+                        <span>Submit Registration (₹{totalAmount})</span>
+                      </>
+                    )}
+                  </button>
+                  {!isStep3UpiValid && !isSubmitting && (
+                    <span className="text-[11px] text-slate-500 text-center sm:text-right">
+                      {!isUtrValid
+                        ? "Enter 12-digit UTR & screenshot to activate"
+                        : "Attach payment screenshot to activate"}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handlePayNow}
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-8 py-3.5 text-sm font-black text-slate-950 transition-all shadow-xl shadow-amber-400/30 ring-4 ring-amber-300/40 hover:scale-[1.02] disabled:opacity-50 min-h-[48px]"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
+                      <span>Processing Order...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="h-4 w-4" />
+                      <span>Pay ₹{totalAmount}.00 via Razorpay</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            STEP 4A: UPI SUBMISSION RECEIPT (PENDING ADMIN VERIFICATION)
+           ========================================================================= */}
+        {step === 4 && submittedPendingData && !isPaymentConfirmed && (
+          <div className="space-y-6 animate-in fade-in duration-300">
+            <div className="text-center space-y-2">
+              <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 shadow-xs">
+                <Clock className="h-8 w-8" />
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                Submission Received!
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+                Your payment screenshot &amp; UTR are queued for quick verification by our Robotics Club team. Save your Team Identifier Code below!
+              </p>
+            </div>
+
+            <div className="rounded-3xl border-2 border-slate-800 bg-slate-950 text-white p-6 sm:p-8 shadow-xl space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    ROBOX 2026 Entry Reference
+                  </span>
+                  <h4 className="text-xl font-black text-white">{submittedPendingData.teamName}</h4>
+                </div>
+                <span className="self-start sm:self-auto rounded-md bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-500/40">
+                  ⏳ PENDING VERIFICATION
+                </span>
+              </div>
+
+              {/* Copiable Team Code */}
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Your Team Identifier Code
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black font-mono text-amber-400 tracking-wider">
+                    {submittedPendingData.teamCode}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(submittedPendingData.teamCode);
+                    setCopiedCode(true);
+                    setTimeout(() => setCopiedCode(false), 2000);
+                  }}
+                  className="inline-flex items-center space-x-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
+                >
+                  {copiedCode ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  <span>{copiedCode ? "Copied!" : "Copy Code"}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs border-b border-slate-800 pb-5">
+                <div>
+                  <div className="text-slate-400 text-[11px] uppercase tracking-wider">Leader</div>
+                  <div className="text-sm font-bold text-white mt-0.5">
+                    {submittedPendingData.member1Name} ({submittedPendingData.member1Roll})
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-400 text-[11px] uppercase tracking-wider">Submitted UTR / Amount</div>
+                  <div className="text-xs font-mono font-semibold text-blue-300 mt-0.5">
+                    {submittedPendingData.upiTransactionId} • ₹{submittedPendingData.totalAmount}.00
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-blue-500/10 border border-blue-400/30 p-3.5 text-xs text-blue-100 leading-relaxed">
+                <strong>Next Step:</strong> Once an admin approves your screenshot, enter{" "}
+                <strong className="font-mono text-amber-300">{submittedPendingData.teamCode}</strong> in{" "}
+                <strong>Search Your Team Confirmation</strong> below to unlock &amp; download your Official Competitor Pass PNG!
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={handlePayNow}
-                disabled={isSubmitting}
-                className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-8 py-3.5 text-sm font-black text-slate-950 transition-all shadow-xl shadow-amber-400/30 ring-4 ring-amber-300/40 hover:scale-[1.02] disabled:opacity-50 min-h-[48px]"
+                onClick={() => downloadRoboxPendingReceiptPng(submittedPendingData)}
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl bg-slate-900 hover:bg-slate-800 px-6 py-3.5 text-sm font-bold text-white transition-colors shadow-md min-h-[48px]"
               >
-                {isSubmitting ? (
-                  <>
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
-                    <span>Processing Order...</span>
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className="h-4 w-4" />
-                    <span>Pay ₹{totalAmount}.00 via Razorpay</span>
-                  </>
-                )}
+                <Download className="h-4 w-4" />
+                <span>Download Receipt PNG</span>
+              </button>
+
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `🤖 Submitted our team *${submittedPendingData.teamName}* for *ROBOX 2026*!\n\nTeam Code: *${submittedPendingData.teamCode}*\nCheck confirmation status here:\nhttps://robotics-beta-ashen.vercel.app/robox/registration?team=${submittedPendingData.teamCode}`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white transition-colors shadow-md min-h-[48px]"
+              >
+                <Share2 className="h-4 w-4" />
+                <span>Share Team Code on WhatsApp</span>
+              </a>
+
+              <a
+                href="#team-lookup"
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-5 py-3.5 text-xs sm:text-sm font-bold text-white transition-colors shadow-md min-h-[48px]"
+              >
+                <Search className="h-4 w-4" />
+                <span>Check Confirmation</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-5 py-3.5 text-xs font-bold text-slate-700 transition-colors min-h-[48px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Register Another Team</span>
               </button>
             </div>
           </div>
         )}
 
         {/* =========================================================================
-            STEP 4: CONFIRMED COMPETITOR PASS & DOWNLOAD / SHARE
+            STEP 4B: CONFIRMED COMPETITOR PASS (RAZORPAY INSTANT CONFIRMATION)
             FAILSAFE: Renders ONLY when payment is explicitly confirmed
            ========================================================================= */}
         {step === 4 && isPaymentConfirmed && confirmedData && (

@@ -36,12 +36,22 @@ export const ROBOX_PRICING = {
 } as const;
 
 /**
- * Helper to compute fees dynamically for any given selection
+ * Helper to compute fees dynamically for any given selection & payment mode.
+ * Direct UPI Screenshot mode charges ₹0 transaction/gateway fee (₹300 / ₹400).
+ * Razorpay standby mode applies gateway processing fee (₹8 / ₹10 -> ₹308 / ₹410).
  */
-export function getRoboxFee(day2EventsCount: number) {
+export function getRoboxFee(
+  day2EventsCount: number,
+  paymentMode: "UPI_MANUAL" | "RAZORPAY" = "UPI_MANUAL"
+) {
   const isBoth = day2EventsCount >= 2;
   const baseFee = isBoth ? ROBOX_PRICING.BASE_FEE_BOTH_DAY2 : ROBOX_PRICING.BASE_FEE_SINGLE_DAY2;
-  const gatewayFee = isBoth ? ROBOX_PRICING.GATEWAY_FEE_BOTH_DAY2 : ROBOX_PRICING.GATEWAY_FEE_SINGLE_DAY2;
+  const gatewayFee =
+    paymentMode === "RAZORPAY"
+      ? isBoth
+        ? ROBOX_PRICING.GATEWAY_FEE_BOTH_DAY2
+        : ROBOX_PRICING.GATEWAY_FEE_SINGLE_DAY2
+      : 0;
   const totalAmount = baseFee + gatewayFee;
 
   return {
