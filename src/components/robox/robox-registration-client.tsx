@@ -651,7 +651,7 @@ export function RoboxRegistrationClient({
   };
 
   // ---------------------------------------------------------------------------
-  // STATUS GATES (OFF: Opening Soon / Closed, or Auto-Completed after Dec 10)
+  // STATUS GATES (OFF: Opening Soon / Closed, or Auto-Completed after Dec 12)
   // ---------------------------------------------------------------------------
   if (effectiveState === "COMPLETED") {
     return (
@@ -666,7 +666,7 @@ export function RoboxRegistrationClient({
           </div>
           <div className="space-y-2 max-w-lg mx-auto">
             <span className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              9–10 December 2026 • Concluded
+              11–12 December 2026 • Concluded
             </span>
             <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               ROBOX 2026 Event Has Been Completed!
@@ -719,7 +719,7 @@ export function RoboxRegistrationClient({
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               {isOpeningSoon
-                ? "Team entries for ROBOX 2026 (9–10 Dec 2026) are opening shortly. Keep your 1–3 member team details ready and check back soon!"
+                ? "Team entries for ROBOX 2026 (11–12 Dec 2026) are opening shortly. Keep your 1–3 member team details ready and check back soon!"
                 : "Team registrations for ROBOX 2026 are currently closed. Already submitted your team? Enter your Team Code below to check confirmation status or download your Competitor Pass."}
             </p>
           </div>
@@ -1145,7 +1145,7 @@ export function RoboxRegistrationClient({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5" />
-                  Day 1 Competition • 09 Dec 2026
+                  Day 1 Competition • 11 Dec 2026
                 </span>
                 <span className="text-xs font-bold text-slate-500">
                   {day1Selected ? (
@@ -1214,7 +1214,7 @@ export function RoboxRegistrationClient({
               <div className="relative flex justify-center">
                 <span className="bg-white px-4 text-xs font-black uppercase tracking-widest text-blue-700 border border-blue-200 rounded-full py-1 shadow-xs flex items-center gap-1.5">
                   <Layers className="h-3.5 w-3.5" />
-                  Day 2 Competitions • 10 Dec 2026
+                  Day 2 Competitions • 12 Dec 2026
                 </span>
               </div>
             </div>
@@ -1984,14 +1984,14 @@ export function RoboxRegistrationClient({
                 <div>
                   <div className="text-slate-400 text-[11px] uppercase tracking-wider">Venue & Dates</div>
                   <div className="text-xs text-slate-300 mt-0.5">
-                    9–10 Dec 2026 • SVCE Open Auditorium
+                    11–12 Dec 2026 • SVCE Open Auditorium
                   </div>
                 </div>
               </div>
 
               {/* Member Cashback Notice */}
               <div className="mt-6 rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 text-[11px] text-amber-200">
-                ⭐ <strong>Club Cashback:</strong> Present this pass at the desk on 9 Dec with your Club ID to receive ₹{ROBOX_PRICING.MEMBER_CASHBACK} rebate.
+                ⭐ <strong>Club Cashback:</strong> Present this pass at the desk on 11 Dec with your Club ID to receive ₹{ROBOX_PRICING.MEMBER_CASHBACK} rebate.
               </div>
             </div>
 

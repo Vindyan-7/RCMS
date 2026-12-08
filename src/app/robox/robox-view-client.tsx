@@ -82,7 +82,7 @@ function ScrollReveal({
 }
 
 /**
- * Live Countdown Timer to 9 Dec 2026, 09:00 AM IST
+ * Live Countdown Timer to 11 Dec 2026, 09:00 AM IST
  */
 function RoboxCountdown() {
   const [timeLeft, setTimeLeft] = useState<{
@@ -119,7 +119,7 @@ function RoboxCountdown() {
     return (
       <div className="mx-auto inline-flex items-center space-x-2 rounded-2xl bg-slate-800/80 border border-slate-700/80 px-5 py-3 text-xs font-bold text-slate-300">
         <Clock className="h-4 w-4 text-amber-400 animate-pulse" />
-        <span>9–10 December 2026 • SVCE Tirupati</span>
+        <span>11–12 December 2026 • SVCE Tirupati</span>
       </div>
     );
   }
@@ -137,7 +137,7 @@ function RoboxCountdown() {
     return (
       <div className="mx-auto inline-flex items-center space-x-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 px-5 py-3 text-xs sm:text-sm font-bold text-amber-300 shadow-lg">
         <span className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping" />
-        <span>ROBOX 2026 IS LIVE NOW • 9–10 December 2026</span>
+        <span>ROBOX 2026 IS LIVE NOW • 11–12 December 2026</span>
       </div>
     );
   }
@@ -153,7 +153,7 @@ function RoboxCountdown() {
     <div className="mx-auto flex flex-col items-center gap-2 pt-1">
       <div className="text-[11px] font-bold uppercase tracking-widest text-amber-300/90 flex items-center gap-1.5">
         <Clock className="h-3.5 w-3.5 text-amber-400" />
-        <span>Kickoff Countdown • 9 Dec 2026, 9:00 AM IST</span>
+        <span>Kickoff Countdown • 11 Dec 2026, 9:00 AM IST</span>
       </div>
       <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
         {units.map((u) => (
@@ -244,7 +244,7 @@ export function RoboxViewClient({
               <div className="mx-auto flex flex-wrap items-center justify-center gap-3 sm:gap-6 pt-2 text-xs sm:text-sm text-slate-300">
                 <div className="flex items-center space-x-2 rounded-xl bg-slate-800/80 border border-slate-700/80 px-3.5 py-2 shadow-xs">
                   <Calendar className="h-4 w-4 text-amber-400 shrink-0" />
-                  <span>9–10 December 2026</span>
+                  <span>11–12 December 2026</span>
                 </div>
 
                 <div className="flex items-center space-x-2 rounded-xl bg-slate-800/80 border border-slate-700/80 px-3.5 py-2 shadow-xs">
@@ -309,7 +309,7 @@ export function RoboxViewClient({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] px-3 py-1 uppercase tracking-wider">
-                      Day 1 • 9 Dec
+                      Day 1 • 11 Dec
                     </span>
                     <span className="rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] px-2.5 py-0.5">
                       FOUNDATION
@@ -344,7 +344,7 @@ export function RoboxViewClient({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="rounded-full bg-blue-100 text-blue-800 font-bold text-[11px] px-3 py-1 uppercase tracking-wider">
-                      Day 2 • 10 Dec
+                      Day 2 • 12 Dec
                     </span>
                     <span className="rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] px-2.5 py-0.5 border border-blue-200">
                       ARENA A
@@ -379,7 +379,7 @@ export function RoboxViewClient({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="rounded-full bg-amber-100 text-amber-800 font-bold text-[11px] px-3 py-1 uppercase tracking-wider">
-                      Day 2 • 10 Dec
+                      Day 2 • 12 Dec
                     </span>
                     <span className="rounded-full bg-amber-50 text-amber-700 font-bold text-[10px] px-2.5 py-0.5 border border-amber-200">
                       ARENA B

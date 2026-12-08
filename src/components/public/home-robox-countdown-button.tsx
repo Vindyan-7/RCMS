@@ -50,7 +50,7 @@ export function HomeRoboxCountdownButton() {
       : phase === "LIVE"
       ? "LIVE"
       : showingTimer
-      ? "9 DEC"
+      ? "11 DEC"
       : "NEW";
 
   const secondaryLabel =

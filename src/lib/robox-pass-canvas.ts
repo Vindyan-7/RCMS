@@ -112,7 +112,7 @@ export function renderRoboxPassCanvas(data: RoboxPassData): HTMLCanvasElement | 
   ctx.fillText("TOURNAMENT DATES & VENUE", 520, 270);
   ctx.fillStyle = "#38bdf8";
   ctx.font = "bold 16px sans-serif";
-  ctx.fillText("9–10 December 2026 • SVCE Open Auditorium, Tirupati", 520, 295);
+  ctx.fillText("11–12 December 2026 • SVCE Open Auditorium, Tirupati", 520, 295);
 
   // 7. Registered Tracks Section
   ctx.fillStyle = "#94a3b8";
@@ -178,7 +178,7 @@ export function renderRoboxPassCanvas(data: RoboxPassData): HTMLCanvasElement | 
   ctx.fillStyle = "#fde047";
   ctx.font = "14px sans-serif";
   ctx.fillText(
-    `⭐ Robotics Club Member Cashback: Visit desk on Dec 9 with member ID to receive your ₹${ROBOX_PRICING.MEMBER_CASHBACK} rebate.`,
+    `⭐ Robotics Club Member Cashback: Visit desk on Dec 11 with member ID to receive your ₹${ROBOX_PRICING.MEMBER_CASHBACK} rebate.`,
     85,
     596
   );
@@ -426,7 +426,7 @@ export async function shareRoboxPassOnWhatsApp(
     `Team Name: *${data.teamName}*\n` +
     `Team Pass ID: *${data.teamCode}*\n` +
     `Registered Arenas: *${tracksText}*\n` +
-    `Dates: 9–10 December 2026\n` +
+    `Dates: 11–12 December 2026\n` +
     `Venue: Open Auditorium, SVCE Tirupati\n\n` +
     `👉 Check out the challenge & register your team here:\n${eventUrl}`;
   const fileName = `ROBOX_Pass_${data.teamCode}.png`;

@@ -395,13 +395,13 @@ export function RoboxTeamLookup({
                         Fee Paid &amp; Venue
                       </div>
                       <div className="text-xs text-slate-300 mt-0.5">
-                        ₹{result.totalAmount}.00 • 9–10 Dec 2026 • SVCE Open Auditorium
+                        ₹{result.totalAmount}.00 • 11–12 Dec 2026 • SVCE Open Auditorium
                       </div>
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 text-[11px] text-amber-200">
-                    ⭐ <strong>Club Cashback:</strong> Present this pass at the desk on 9 Dec with your Club ID to receive ₹{ROBOX_PRICING.MEMBER_CASHBACK} rebate.
+                    ⭐ <strong>Club Cashback:</strong> Present this pass at the desk on 11 Dec with your Club ID to receive ₹{ROBOX_PRICING.MEMBER_CASHBACK} rebate.
                   </div>
                 </div>
 

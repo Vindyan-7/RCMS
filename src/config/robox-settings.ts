@@ -23,19 +23,19 @@ export const ROBOX_UPI_DETAILS = {
 } as const;
 
 /**
- * Authoritative IST Timestamps for ROBOX 2026 (9–10 December 2026)
+ * Authoritative IST Timestamps for ROBOX 2026 (11–12 December 2026)
  */
 export const ROBOX_SCHEDULE = {
-  // Event starts 9 Dec 2026 at 09:00 AM IST (used for landing countdown)
-  EVENT_START_ISO: "2026-12-09T09:00:00+05:30",
-  EVENT_START_MS: new Date("2026-12-09T09:00:00+05:30").getTime(),
+  // Event starts 11 Dec 2026 at 09:00 AM IST (used for landing countdown)
+  EVENT_START_ISO: "2026-12-11T09:00:00+05:30",
+  EVENT_START_MS: new Date("2026-12-11T09:00:00+05:30").getTime(),
 
-  // Day 1 calendar start (midnight IST on 9 Dec)
-  EVENT_DAY1_MIDNIGHT_MS: new Date("2026-12-09T00:00:00+05:30").getTime(),
+  // Day 1 calendar start (midnight IST on 11 Dec)
+  EVENT_DAY1_MIDNIGHT_MS: new Date("2026-12-11T00:00:00+05:30").getTime(),
 
-  // After 10 Dec 2026 ends (11 Dec 2026 00:00:00 IST onwards -> Event Completed)
-  EVENT_COMPLETED_AFTER_ISO: "2026-12-11T00:00:00+05:30",
-  EVENT_COMPLETED_AFTER_MS: new Date("2026-12-11T00:00:00+05:30").getTime(),
+  // After 12 Dec 2026 ends (13 Dec 2026 00:00:00 IST onwards -> Event Completed)
+  EVENT_COMPLETED_AFTER_ISO: "2026-12-13T00:00:00+05:30",
+  EVENT_COMPLETED_AFTER_MS: new Date("2026-12-13T00:00:00+05:30").getTime(),
 } as const;
 
 export function parseRoboxMode(raw?: string | null): RoboxRegistrationMode {
@@ -54,10 +54,10 @@ export function parseRoboxOffSubmode(raw?: string | null): RoboxOffSubmode {
 
 /**
  * Computes what public visitors actually experience given the admin toggle + current IST date.
- * - After 10 Dec 2026 (11 Dec 00:00 IST+): ALWAYS returns "COMPLETED" regardless of toggle.
+ * - After 12 Dec 2026 (13 Dec 00:00 IST+): ALWAYS returns "COMPLETED" regardless of toggle.
  * - When toggle is "OFF":
- *   - On Dec 9–10 IST: automatically forces "CLOSED" (since event has already begun).
- *   - Before Dec 9 IST: respects admin sub-choice ("OPENING_SOON" or "CLOSED").
+ *   - On Dec 11–12 IST: automatically forces "CLOSED" (since event has already begun).
+ *   - Before Dec 11 IST: respects admin sub-choice ("OPENING_SOON" or "CLOSED").
  * - Otherwise returns "UPI_MANUAL" or "RAZORPAY".
  */
 export function getEffectiveRoboxState(

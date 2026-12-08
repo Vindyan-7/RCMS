@@ -20,6 +20,7 @@ import {
   XCircle,
   ExternalLink,
   RefreshCw,
+  Calendar,
 } from "lucide-react";
 import {
   RoboxAdminRegistration,
@@ -60,6 +61,36 @@ const QUICK_REJECTION_REASONS = [
   "Incorrect fee amount paid. Please verify ₹300 / ₹400 total.",
 ];
 
+const IST_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const IST_LABEL_FMT = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+function toIstDateKey(isoOrDate: string | Date): string {
+  try {
+    return IST_DATE_FMT.format(new Date(isoOrDate));
+  } catch {
+    return "";
+  }
+}
+
+function formatIstDateLabel(dateKey: string): string {
+  try {
+    return IST_LABEL_FMT.format(new Date(`${dateKey}T12:00:00+05:30`));
+  } catch {
+    return dateKey;
+  }
+}
+
 export function RoboxAdminClient({
   initialRegistrations,
   initialStats,
@@ -72,11 +103,12 @@ export function RoboxAdminClient({
   const [registrations, setRegistrations] = useState(initialRegistrations);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTrack, setFilterTrack] = useState<
-    "ALL" | "ROBO_MAZE" | "ROBO_SOCCER" | "BOTH"
+    "ALL" | "DAY1_ROBO_RUSH" | "ROBO_MAZE" | "ROBO_SOCCER" | "BOTH"
   >("ALL");
   const [filterPayment, setFilterPayment] = useState<
     "ALL" | "PENDING_VERIFICATION" | "PAID" | "REJECTED" | "PENDING"
   >("ALL");
+  const [filterDate, setFilterDate] = useState<string>("ALL");
   const [isPending, startTransition] = useTransition();
 
   // 3-Level Registration Mode Switch State
@@ -105,6 +137,17 @@ export function RoboxAdminClient({
     .reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
   const liveCashbackCount = registrations.filter((r) => r.cashbackClaimed).length;
 
+  // Build unique IST registration dates for quick date-based filtering
+  const todayIstKey = toIstDateKey(new Date());
+  const dateCountMap = new Map<string, number>();
+  registrations.forEach((r) => {
+    const key = toIstDateKey(r.createdAt);
+    if (key) dateCountMap.set(key, (dateCountMap.get(key) || 0) + 1);
+  });
+  const availableDateKeys = Array.from(dateCountMap.keys()).sort((a, b) =>
+    b.localeCompare(a)
+  );
+
   const filtered = registrations.filter((reg) => {
     const q = searchQuery.toLowerCase();
     const matchesSearch =
@@ -123,6 +166,18 @@ export function RoboxAdminClient({
       return false;
     }
 
+    if (filterDate !== "ALL") {
+      const regIstKey = toIstDateKey(reg.createdAt);
+      if (filterDate === "TODAY") {
+        if (regIstKey !== todayIstKey) return false;
+      } else if (regIstKey !== filterDate) {
+        return false;
+      }
+    }
+
+    if (filterTrack === "DAY1_ROBO_RUSH") {
+      return Boolean(reg.day1Event);
+    }
     if (filterTrack === "ROBO_MAZE") {
       return reg.day2Events.includes("robo_maze");
     }
@@ -138,6 +193,10 @@ export function RoboxAdminClient({
 
     return true;
   });
+
+  const filteredPaidRevenue = filtered
+    .filter((r) => r.paymentStatus === "PAID")
+    .reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
 
   const handleModeChange = async (
     nextMode: RoboxRegistrationMode,
@@ -371,7 +430,7 @@ export function RoboxAdminClient({
               <span>ROBOX Registration Mode Switch (3-Level Control)</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Controls the live registration portal immediately. Automatically marks event completed after 10 Dec 2026 (IST).
+              Controls the live registration portal immediately (Event: 11–12 Dec 2026). Automatically marks event completed after 12 Dec 2026 (IST).
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -455,10 +514,10 @@ export function RoboxAdminClient({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/5 p-3.5 text-xs">
             <div>
               <span className="font-bold text-foreground">
-                Message Displayed While OFF (Before 11 Dec):
+                Message Displayed While OFF (Before 13 Dec):
               </span>
               <p className="text-[11px] text-muted-foreground">
-                On 9–10 Dec it automatically shows Closed; after 10 Dec it automatically shows Event Completed.
+                On 11–12 Dec it automatically shows Closed; after 12 Dec it automatically shows Event Completed.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -565,15 +624,38 @@ export function RoboxAdminClient({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <div className="relative flex items-center">
+            <Calendar className="h-3.5 w-3.5 text-muted-foreground absolute left-3 pointer-events-none" />
+            <select
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              className="rounded-xl border border-border bg-card pl-8 pr-3 py-2 text-xs font-medium focus:outline-none"
+              title="Filter by registration submission date (IST)"
+            >
+              <option value="ALL">All Reg. Dates ({registrations.length})</option>
+              <option value="TODAY">
+                Today • {formatIstDateLabel(todayIstKey)} ({dateCountMap.get(todayIstKey) || 0})
+              </option>
+              {availableDateKeys
+                .filter((key) => key !== todayIstKey)
+                .map((key) => (
+                  <option key={key} value={key}>
+                    {formatIstDateLabel(key)} ({dateCountMap.get(key) || 0})
+                  </option>
+                ))}
+            </select>
+          </div>
+
           <select
             value={filterTrack}
             onChange={(e) => setFilterTrack(e.target.value as any)}
             className="rounded-xl border border-border bg-card px-3 py-2 text-xs font-medium focus:outline-none"
           >
-            <option value="ALL">All Tracks</option>
-            <option value="ROBO_MAZE">Robo Maze</option>
-            <option value="ROBO_SOCCER">Robo Soccer</option>
-            <option value="BOTH">All 3 Tracks (Both Day 2)</option>
+            <option value="ALL">All Tracks (11–12 Dec)</option>
+            <option value="DAY1_ROBO_RUSH">Day 1 • 11 Dec (Robo Rush)</option>
+            <option value="ROBO_MAZE">Day 2 • 12 Dec (Robo Maze)</option>
+            <option value="ROBO_SOCCER">Day 2 • 12 Dec (Robo Soccer)</option>
+            <option value="BOTH">All 3 Tracks (11 &amp; 12 Dec)</option>
           </select>
 
           <select
@@ -589,6 +671,43 @@ export function RoboxAdminClient({
             <option value="REJECTED">Rejected</option>
             <option value="PENDING">Abandoned Razorpay</option>
           </select>
+        </div>
+      </div>
+
+      {/* Filtered View Summary Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+        <div>
+          Showing <strong className="text-foreground">{filtered.length}</strong> of{" "}
+          <strong className="text-foreground">{registrations.length}</strong> teams
+          {filterDate !== "ALL" && (
+            <span>
+              {" "}
+              • Date:{" "}
+              <strong className="text-amber-500">
+                {filterDate === "TODAY" ? formatIstDateLabel(todayIstKey) : formatIstDateLabel(filterDate)}
+              </strong>
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          <span>
+            Filtered Paid Revenue:{" "}
+            <strong className="text-emerald-500">₹{filteredPaidRevenue.toLocaleString()}</strong>
+          </span>
+          {(filterDate !== "ALL" || filterTrack !== "ALL" || filterPayment !== "ALL" || searchQuery) && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterDate("ALL");
+                setFilterTrack("ALL");
+                setFilterPayment("ALL");
+                setSearchQuery("");
+              }}
+              className="text-[11px] font-bold text-blue-500 hover:underline"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       </div>
 
@@ -620,7 +739,7 @@ export function RoboxAdminClient({
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="font-mono font-bold text-amber-500">{r.teamCode}</div>
                         <div className="text-[10px] text-muted-foreground">
-                          {new Date(r.createdAt).toLocaleDateString()}
+                          {formatIstDateLabel(toIstDateKey(r.createdAt))}
                         </div>
                       </td>
 
@@ -652,7 +771,7 @@ export function RoboxAdminClient({
                       <td className="px-4 py-3">
                         <div className="space-y-1">
                           <span className="inline-block rounded-md bg-emerald-500/10 text-emerald-600 px-2 py-0.5 text-[10px] font-bold">
-                            Robo Rush (Day 1)
+                            Robo Rush (11 Dec)
                           </span>
                           <div className="flex flex-wrap gap-1">
                             {r.day2Events.map((t) => (
@@ -660,7 +779,7 @@ export function RoboxAdminClient({
                                 key={t}
                                 className="rounded-md bg-blue-500/10 text-blue-600 px-2 py-0.5 text-[10px] font-semibold"
                               >
-                                {t === "robo_maze" ? "Robo Maze" : "Robo Soccer"}
+                                {t === "robo_maze" ? "Robo Maze (12 Dec)" : "Robo Soccer (12 Dec)"}
                               </span>
                             ))}
                           </div>
