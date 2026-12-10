@@ -17,7 +17,7 @@ export const ROBOX_SETTING_KEYS = {
 } as const;
 
 export const ROBOX_UPI_DETAILS = {
-  upiId: "8500520724@ibl",
+  upiId: "8500530724@ibl",
   receiverName: "KALLE SREE VINDYAN",
   qrImagePath: "/images/robox-upi-qr.png",
 } as const;
