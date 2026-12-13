@@ -34,3 +34,23 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
+
+/* Smooth continuous Right-to-Left marquee for ROBOX event gallery */
+@keyframes robox-marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-robox-marquee-rtl {
+  display: flex;
+  width: max-content;
+  animation: robox-marquee-rtl 36s linear infinite;
+}
+
+.animate-robox-marquee-rtl:hover {
+  animation-play-state: paused;
+}

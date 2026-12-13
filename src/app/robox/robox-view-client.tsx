@@ -11,6 +11,7 @@ import {
   getRoboxEventPhase,
 } from "@/config/robox-settings";
 import { RoboxTeamLookup } from "@/components/robox/robox-team-lookup";
+import { RoboxPostEventReport } from "@/components/robox/robox-post-event-report";
 import {
   Calendar,
   MapPin,
@@ -179,10 +180,12 @@ export function RoboxViewClient({
 }: {
   effectiveState?: RoboxEffectiveState;
 }) {
+  if (effectiveState === "COMPLETED") {
+    return <RoboxPostEventReport />;
+  }
+
   const registerButtonLabel =
-    effectiveState === "COMPLETED"
-      ? "Event Completed — View Updates"
-      : effectiveState === "OPENING_SOON"
+    effectiveState === "OPENING_SOON"
       ? "Registrations Opening Soon"
       : effectiveState === "CLOSED"
       ? "Registrations Closed — Stay Tuned"
@@ -494,25 +497,17 @@ export function RoboxViewClient({
           <ScrollReveal delay={100}>
             <div className="rounded-3xl bg-slate-900 text-white p-8 sm:p-10 text-center space-y-4 shadow-xl">
               <h3 className="text-xl sm:text-3xl font-black tracking-tight">
-                {effectiveState === "COMPLETED"
-                  ? "ROBOX 2026 Has Been Completed!"
-                  : "Ready to battle in ROBOX 2026?"}
+                Ready to battle in ROBOX 2026?
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-                {effectiveState === "COMPLETED"
-                  ? "Thank you to every competing team! Event reports, winners, and photo gallery updates will be posted soon."
-                  : "Slot your team today. Test your driving skills, battle for trophies, and celebrate robotics at SVCE."}
+                Slot your team today. Test your driving skills, battle for trophies, and celebrate robotics at SVCE.
               </p>
               <div className="pt-2">
                 <Link
                   href="/robox/registration"
                   className="inline-flex items-center space-x-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-7 py-3.5 text-xs sm:text-sm transition-all shadow-md hover:scale-105 active:scale-95 cursor-pointer min-h-[48px]"
                 >
-                  <span>
-                    {effectiveState === "COMPLETED"
-                      ? "View Completion Updates"
-                      : registerButtonLabel}
-                  </span>
+                  <span>{registerButtonLabel}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

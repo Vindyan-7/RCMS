@@ -46,7 +46,7 @@ export function HomeRoboxCountdownButton() {
 
   const badgeText =
     phase === "COMPLETED"
-      ? "ENDED"
+      ? "RESULTS"
       : phase === "LIVE"
       ? "LIVE"
       : showingTimer
@@ -55,7 +55,7 @@ export function HomeRoboxCountdownButton() {
 
   const secondaryLabel =
     phase === "COMPLETED"
-      ? "Event Completed"
+      ? "View Winners & Report"
       : phase === "LIVE"
       ? "EVENT IS LIVE!"
       : countdownText;

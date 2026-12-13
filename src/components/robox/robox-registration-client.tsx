@@ -672,16 +672,16 @@ export function RoboxRegistrationClient({
               ROBOX 2026 Event Has Been Completed!
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Thank you to every competing team, volunteer, and supporter who made ROBOX 2026 unforgettable! You will be updated with the official event report and photo gallery soon.
+              Thank you to every competing team, volunteer, and supporter who made ROBOX 2026 unforgettable! View all official winners, final timings, and tournament brackets on our results report page.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
-              href="/robox"
-              className="inline-flex items-center justify-center space-x-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 text-xs sm:text-sm font-bold transition-colors"
+              href="/robox#leaderboards"
+              className="inline-flex items-center justify-center space-x-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 px-6 py-3 text-xs sm:text-sm font-black transition-colors shadow-md"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to ROBOX Overview</span>
+              <Trophy className="h-4 w-4" />
+              <span>View Official Winners &amp; Rankings</span>
             </Link>
             <a
               href="#team-lookup"
