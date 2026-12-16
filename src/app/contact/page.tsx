@@ -41,7 +41,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Helpline / WhatsApp</h3>
-                  <a href="tel:+919390237785" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
+                  <a href="tel:+91 0000 0000 00" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
                     +91 93902 37785
                   </a>
                 </div>
