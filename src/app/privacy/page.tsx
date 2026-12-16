@@ -2,8 +2,8 @@ import { PublicHeader } from "@/components/public/public-header";
 import { PublicFooter } from "@/components/public/public-footer";
 
 export const metadata = {
-  title: "Privacy Policy | Robotics Tech Store",
-  description: "Privacy policy detailing data protection, customer information handling, and payment security.",
+  title: "Privacy Policy | Robotics Club",
+  description: "Privacy policy detailing data protection, member information handling, and payment security.",
 };
 
 export default function PrivacyPage() {
@@ -52,9 +52,9 @@ export default function PrivacyPage() {
             <p>
               If you have any questions or wish to request data correction, contact us at:
               <br />
-              <strong>Email:</strong> saivigneshparandla142@gmail.com
+              <strong>Email:</strong> vindapradha832@gmail.com
               <br />
-              <strong>Entity:</strong> Parandla Robotics & Tech Solutions, Authorized: Parandla Sai Vignesh, Tirupati, Andhra Pradesh.
+              <strong>Entity:</strong> SVCE Robotics Club (Student Activity Council), Tirupati, Andhra Pradesh.
             </p>
           </section>
         </div>

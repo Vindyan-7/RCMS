@@ -3,8 +3,8 @@ import { PublicFooter } from "@/components/public/public-footer";
 import { Mail, Phone, MapPin, Clock, ShieldCheck } from "lucide-react";
 
 export const metadata = {
-  title: "Contact Us | Robotics Tech Store",
-  description: "Official customer contact details, operations center address, and support desk.",
+  title: "Contact Us | Robotics Club",
+  description: "Official Robotics Club contact details, campus hub address, and support desk.",
 };
 
 export default function ContactPage() {
@@ -15,9 +15,9 @@ export default function ContactPage() {
       <main className="flex-1 py-12 sm:py-16">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xs space-y-8">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Customer Support</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Club Support</span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Contact Us</h1>
-            <p className="text-xs text-slate-500 mt-1">We are here to assist with kit orders, technical guidance, and shipping queries.</p>
+            <p className="text-xs text-slate-500 mt-1">We are here to assist with club memberships, technical sessions, and event queries.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -29,8 +29,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Email Address</h3>
-                  <a href="mailto:saivigneshparandla142@gmail.com" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
-                    saivigneshparandla142@gmail.com
+                  <a href="mailto:vindapradha832@gmail.com" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
+                    vindapradha832@gmail.com
                   </a>
                 </div>
               </div>
@@ -41,8 +41,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Helpline / WhatsApp</h3>
-                  <a href="tel:+917995856533" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
-                    +91 79958 56533
+                  <a href="tel:+919390237785" className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors">
+                    +91 93902 37785
                   </a>
                 </div>
               </div>
@@ -67,12 +67,11 @@ export default function ContactPage() {
                   <MapPin className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Registered Operations Center</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Campus Operations Hub</h3>
                   <p className="text-sm font-bold text-slate-900">
-                    Parandla Robotics &amp; Tech Solutions
+                    SVCE Robotics Club (Student Activity Council)
                   </p>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Authorized Individual: Parandla Sai Vignesh<br />
                     Robotics Innovation Hub, Sri Venkateswara College of Engineering (Autonomous),<br />
                     Karakambadi Road, Tirupati, Andhra Pradesh — 517507, India.
                   </p>
@@ -82,10 +81,10 @@ export default function ContactPage() {
               <div className="border-t border-slate-200/60 pt-4 space-y-2">
                 <div className="flex items-center space-x-2 text-xs font-bold text-slate-800">
                   <ShieldCheck className="h-4 w-4 text-blue-600" />
-                  <span>Authorized Merchant Partner</span>
+                  <span>Student Activity Council (SAC)</span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Merchant onboarded under Individual / Sole Proprietor account for Hardware &amp; Educational Digital Tech Products.
+                  Official student technical body for robotics workshops, hardware prototyping, and inter-college competitions at SVCE Tirupati.
                 </p>
               </div>
             </div>
