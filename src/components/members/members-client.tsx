@@ -275,6 +275,21 @@ export function MembersClient({ initialMembers }: MembersClientProps) {
     });
   };
 
+  const handleDownloadCsvTemplate = () => {
+    const headers = ["Name", "Roll Number", "Email", "Phone", "Branch", "Year", "Gender"];
+    const sampleRow = ["John Doe", "26BF104000", "john.doe@svce.edu.in", "9876543210", "CSE", "1", "male"];
+    const csvContent = `${headers.join(",")}\n${sampleRow.join(",")}\n`;
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "rcms_members_import_template.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const handleBulkImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -355,6 +370,18 @@ export function MembersClient({ initialMembers }: MembersClientProps) {
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`} />
               <span>Sync</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadCsvTemplate}
+              disabled={isPending}
+              title="Download CSV import template with required column order"
+              className="flex items-center space-x-1.5 text-xs"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Get Template</span>
             </Button>
 
             <Button
