@@ -24,6 +24,7 @@ import {
   getMembershipHistoryAction,
 } from "@/actions/members/memberships.actions";
 import { searchMembersAction } from "@/actions/members/members.actions";
+import { sortMembersByClubMembershipId } from "@/core/utils/member-sorting";
 import { createAcademicYearAction } from "@/actions/academic/academic_years.actions";
 import { SemesterSelect, MemberSelect, MembershipSelect, AcademicYearSelect } from "@/db/schema";
 import { Badge } from "@/components/ui/badge";
@@ -91,7 +92,7 @@ function fmtDate(d: Date | string | null | undefined): string {
 // ── Component ──────────────────────────────────────────────────────────────
 export function SemesterLifecycleClient({ initialSemesters, initialMembers, academicYears: initialAcademicYears, initialActiveMemberships }: SemesterClientProps) {
   const [semesters, setSemesters] = useState<SemesterSelect[]>(initialSemesters);
-  const [members, setMembers] = useState<MemberSelect[]>(initialMembers);
+  const [members, setMembers] = useState<MemberSelect[]>(() => sortMembersByClubMembershipId(initialMembers));
   const [academicYears, setAcademicYears] = useState<AcademicYearSelect[]>(initialAcademicYears);
   const [activeTab, setActiveTab] = useState<"semesters" | "memberships">("semesters");
 
@@ -168,7 +169,7 @@ export function SemesterLifecycleClient({ initialSemesters, initialMembers, acad
       const res = await getSemesterDashboardDataAction();
       if (res.success && res.data) {
         setSemesters(res.data.semesters);
-        setMembers(res.data.members);
+        setMembers(sortMembersByClubMembershipId(res.data.members));
         setAcademicYears(res.data.academicYears);
         setMemberActiveMemberships(res.data.activeMemberships);
       }
@@ -259,16 +260,18 @@ export function SemesterLifecycleClient({ initialSemesters, initialMembers, acad
     }
   };
 
-  const filteredMembers = members.filter((m) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      !q ||
-      m.name?.toLowerCase().includes(q) ||
-      m.rollNumber?.toLowerCase().includes(q) ||
-      m.clubMembershipId?.toLowerCase().includes(q) ||
-      m.memberId?.toLowerCase().includes(q)
-    );
-  });
+  const filteredMembers = sortMembersByClubMembershipId(
+    members.filter((m) => {
+      const q = searchQuery.toLowerCase();
+      return (
+        !q ||
+        m.name?.toLowerCase().includes(q) ||
+        m.rollNumber?.toLowerCase().includes(q) ||
+        m.clubMembershipId?.toLowerCase().includes(q) ||
+        m.memberId?.toLowerCase().includes(q)
+      );
+    })
+  );
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (

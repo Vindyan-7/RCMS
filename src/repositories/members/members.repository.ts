@@ -2,13 +2,14 @@
  * Members Domain - Member Repository Implementation
  */
 
-import { eq, or, ilike, and, isNull, sql } from "drizzle-orm";
+import { eq, or, ilike, and, isNull, sql, asc } from "drizzle-orm";
 import { db, supabase, toCamelCase, toSnakeCase, isServerless } from "@/db";
 import { members, MemberSelect, MemberInsert } from "@/db/schema";
 import { BaseRepository } from "@/core/repository/base-repository";
 import { PaginatedResult, QueryOptions } from "@/core/repository/repository.types";
 import { UUID, PaginationQuery } from "@/core/types";
 import { logger } from "@/core/logger";
+import { sortMembersByClubMembershipId } from "@/core/utils/member-sorting";
 
 export class MembersRepository extends BaseRepository<
   MemberSelect,
@@ -199,7 +200,11 @@ export class MembersRepository extends BaseRepository<
     let items: MemberSelect[] = [];
     if (isServerless) {
       try {
-        let queryBuilder = supabase.from("members").select("*").is("deleted_at", null);
+        let queryBuilder = supabase
+          .from("members")
+          .select("*")
+          .is("deleted_at", null)
+          .order("club_membership_id", { ascending: true, nullsFirst: false });
         if (query.search) {
           queryBuilder = queryBuilder.or(`name.ilike.%${query.search}%,roll_number.ilike.%${query.search}%,member_id.ilike.%${query.search}%,email.ilike.%${query.search}%`);
         }
@@ -216,6 +221,7 @@ export class MembersRepository extends BaseRepository<
           .select()
           .from(members)
           .where(whereClause)
+          .orderBy(asc(members.clubMembershipId), asc(members.memberId))
           .limit(limit)
           .offset(offset);
       } catch (err) {
@@ -224,7 +230,11 @@ export class MembersRepository extends BaseRepository<
 
       if (items.length === 0 && !query.search) {
         try {
-          const { data } = await supabase.from("members").select("*").is("deleted_at", null);
+          const { data } = await supabase
+            .from("members")
+            .select("*")
+            .is("deleted_at", null)
+            .order("club_membership_id", { ascending: true, nullsFirst: false });
           if (data && data.length > 0) {
             items = toCamelCase<MemberSelect[]>(data);
           }
@@ -233,6 +243,8 @@ export class MembersRepository extends BaseRepository<
         }
       }
     }
+
+    items = sortMembersByClubMembershipId(items);
 
     let total = items.length;
     if (includeCount) {
@@ -285,15 +297,18 @@ export class MembersRepository extends BaseRepository<
       const { data } = await supabase
         .from("members")
         .select("member_id")
-        .like("member_id", `${prefix}%`)
-        .order("member_id", { ascending: false })
-        .limit(1);
-      if (data && data[0] && data[0].member_id) {
-        const lastId = data[0].member_id;
-        const seqStr = lastId.replace(prefix, "");
-        const lastSeq = parseInt(seqStr, 10);
-        const nextSeq = isNaN(lastSeq) ? 1 : lastSeq + 1;
-        return `${prefix}${String(nextSeq).padStart(3, "0")}`;
+        .like("member_id", `${prefix}%`);
+      if (data && data.length > 0) {
+        let maxSeq = 0;
+        for (const row of data) {
+          if (!row.member_id) continue;
+          const seqStr = row.member_id.replace(prefix, "");
+          const seqNum = parseInt(seqStr, 10);
+          if (!isNaN(seqNum) && seqNum > maxSeq) {
+            maxSeq = seqNum;
+          }
+        }
+        return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
       }
     } catch {
       // Ignore

@@ -13,6 +13,7 @@ import { db } from "@/db";
 import { academicYears, AcademicYearSelect, MemberSelect, MembershipSelect, SemesterSelect } from "@/db/schema";
 import { isNull, desc } from "drizzle-orm";
 import { logger } from "@/core/logger";
+import { sortMembersByClubMembershipId } from "@/core/utils/member-sorting";
 
 export interface SemesterDashboardData {
   semesters: SemesterSelect[];
@@ -39,7 +40,7 @@ export class SemesterDashboardService {
     ]);
 
     const semesters = semestersResult.items;
-    const members = membersResult.items;
+    const members = sortMembersByClubMembershipId(membersResult.items);
     const academicYearsList = yearsRes.success && yearsRes.data ? yearsRes.data : [];
 
     // Phase 2: Single batch query for active memberships using retrieved member IDs
