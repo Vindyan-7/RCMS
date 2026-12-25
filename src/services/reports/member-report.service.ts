@@ -1,6 +1,7 @@
 import { supabase } from "@/db";
 import { logger } from "@/core/logger";
 import { normalizeBranch } from "@/constants/branches";
+import { sortMembersByClubMembershipId } from "@/core/utils/member-sorting";
 
 export interface MemberDirectoryRow {
   membershipId: string;
@@ -111,7 +112,7 @@ export class MemberReportService {
       rows = rows.filter((r) => r.status.toLowerCase() === filters.status.toLowerCase());
     }
 
-    return rows;
+    return sortMembersByClubMembershipId(rows);
   }
 
   /**

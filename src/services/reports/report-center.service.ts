@@ -409,6 +409,7 @@ export class ReportCenterService {
         columns: [
           { key: "membershipId", label: "Membership ID" },
           { key: "name", label: "Member Name" },
+          { key: "rollNumber", label: "Roll Number" },
           { key: "branch", label: "Branch" },
           { key: "year", label: "Year" },
           { key: "status", label: "Status" },
